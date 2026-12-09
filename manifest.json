@@ -1,7 +1,7 @@
 {
-  "name": "TOMODASHI 1:1",
+  "name": "TOMODASHI IRL",
   "short_name": "TOMODASHI",
-  "description": "Tamagotchi literario 1:1 en tiempo real con clima vivo, poemas de dominio público y Sumi.",
+  "description": "Tamagotchi literario en tiempo real con clima vivo, poemas de dominio público y Sumi.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

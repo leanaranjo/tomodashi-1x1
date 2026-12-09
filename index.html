@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>TOMODASHI · 1:1</title>
+  <title>TOMODASHI IRL</title>
   <meta name="theme-color" content="#090c14" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="TOMODASHI 1:1" />
+  <meta name="apple-mobile-web-app-title" content="TOMODASHI IRL" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-512.png" />
@@ -56,6 +56,100 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Intro Splash: EKLEKTIKÓS -> TOMODASHI */
+.intro-splash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, #0e1430 0%, #050711 78%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9000;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+  cursor: pointer;
+}
+
+.intro-splash.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 140px;
+  padding: 20px;
+}
+
+.intro-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+
+.intro-card.hidden-card {
+  position: absolute;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+}
+
+.intro-producer {
+  animation: intro-fade-in 0.55s ease;
+}
+
+@keyframes intro-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.intro-logo-eklektikos {
+  font-family: var(--font-ui);
+  font-size: clamp(22px, 6.4vw, 38px);
+  font-weight: 700;
+  color: var(--lemon);
+  letter-spacing: 5px;
+  padding: 0 4px 8px 9px;
+  border-bottom: 2px solid var(--orange);
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(252, 134, 18, 0.45);
+}
+
+.intro-emblem {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0e22;
+  border: 2px solid var(--orange);
+  box-shadow: 0 0 0 2px #008066, 0 0 22px rgba(255, 250, 126, 0.16);
+  color: var(--lemon);
+  font-family: var(--font-ui);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.intro-logo-tomodashi {
+  font-family: var(--font-ui);
+  font-size: clamp(24px, 7vw, 44px);
+  font-weight: 700;
+  color: var(--lemon);
+  letter-spacing: 4px;
+  padding-left: 4px;
+  text-align: center;
+  text-shadow: 0 3px 0 var(--orange);
+}
+
 /* Sutil textura CRT retro (scanlines + viñeta óptica) */
 .crt-overlay {
   position: fixed;
@@ -93,22 +187,26 @@ html, body {
   max-width: 100%;
 }
 
-/* 5. Footer Bar (Idéntica a la barra Filmation pero al pie de la pantalla) */
+/* 5. Footer Bar en UN solo renglón estricto */
 .gb-footerbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
   gap: 8px;
   background: var(--bg-bar);
   border-top: 2px solid var(--teal);
   padding: 6px 12px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .gb-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 0;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .gb-star {
@@ -117,18 +215,18 @@ html, body {
 }
 
 .gb-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.4px;
   color: var(--lemon);
 }
 
 .gb-tag {
-  font-size: 9.5px;
+  font-size: 9px;
   color: var(--orange);
   border: 1px solid var(--orange);
-  background: rgba(252, 134, 18, 0.12);
-  padding: 2px 6px;
+  background: rgba(252, 134, 18, 0.14);
+  padding: 1px 5px;
   letter-spacing: 0.6px;
 }
 
@@ -147,7 +245,10 @@ html, body {
 .gb-controls {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 6px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .gb-btn {
@@ -605,28 +706,29 @@ html, body {
   .ms-orig { font-size: 13.5px; }
   .gb-footerbar {
     flex-direction: row;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
-    padding: 7px 8px;
-    gap: 6px;
+    padding: 6px 6px;
+    gap: 4px;
   }
   .gb-controls {
     flex: 1 1 auto;
     justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 4px;
+    flex-wrap: nowrap;
+    gap: 3px;
     min-width: 0;
   }
   .gb-brand {
     justify-content: flex-end;
     flex-shrink: 0;
-    gap: 5px;
+    gap: 3px;
     padding-top: 0;
     border-top: none;
   }
-  .gb-tag { font-size: 8px; padding: 1px 4px; }
-  .gb-title { font-size: clamp(9.5px, 2.7vw, 12px); letter-spacing: 0.8px; }
-  .gb-btn { font-size: clamp(7.5px, 2.05vw, 9px); padding: 4px 4.5px; letter-spacing: 0.1px; }
+  .gb-tag { font-size: clamp(6.5px, 1.8vw, 8px); padding: 1px 3px; letter-spacing: 0.3px; }
+  .gb-title { font-size: clamp(8.5px, 2.35vw, 11.5px); letter-spacing: 0.4px; }
+  .gb-btn { font-size: clamp(6.6px, 1.82vw, 8.8px); padding: 3.5px 4px; letter-spacing: 0px; flex-shrink: 1; }
 }
 
 /* Mobile Landscape (teléfonos acostados ~667x375 / ~844x390 / APK Android) */
@@ -704,6 +806,17 @@ body {
 </style>
 </head>
 <body>
+  <div id="intro-splash" class="intro-splash" role="presentation" aria-live="polite">
+    <div class="intro-stage">
+      <div id="intro-producer" class="intro-card intro-producer">
+        <div class="intro-logo-eklektikos">EKLEKTIKÓS</div>
+      </div>
+      <div id="intro-title" class="intro-card intro-title hidden-card">
+        <div class="intro-emblem" aria-hidden="true">シ</div>
+        <div class="intro-logo-tomodashi">TOMODASHI</div>
+      </div>
+    </div>
+  </div>
   <div class="crt-overlay" aria-hidden="true"></div>
   <div class="gb-shell">
     <!-- 1. ARRIBA: Solo las 6 barras de supervivencia (lectura inmediata estilo Tamagotchi) -->
@@ -771,29 +884,28 @@ body {
       <div id="manuscript-view" class="poem-body"></div>
     </section>
 
-    <!-- 5. PIE DE PANTALLA: Controles (BIBLIOTECA / AUDIO / IDIOMA) a la izquierda + Logo TOMODASHI a la derecha -->
+    <!-- 5. PIE DE PANTALLA: Controles en 1 renglón a la izquierda + TOMODASHI IRL a la derecha -->
     <footer class="gb-footerbar">
       <div class="gb-controls">
-        <button id="btn-view" class="gb-btn" type="button" title="Alternar vista 8-bit / escenario real">[VISTA: 8BIT]</button>
-        <button id="btn-edit" class="gb-btn" type="button" title="Editar muebles del escenario">[EDITAR]</button>
-        <button id="btn-save" class="gb-btn gb-btn-teal" type="button" title="Guardar progreso actual">[GUARDAR]</button>
-        <button id="btn-reset-life" class="gb-btn gb-btn-danger" type="button" title="Reiniciar la vida del poeta">[REINICIAR]</button>
-        <button id="btn-heritage" class="gb-btn gb-btn-accent" type="button">[BIBLIOTECA: 0]</button>
-        <button id="btn-audio" class="gb-btn active" type="button">[AUDIO: ON]</button>
-        <button id="btn-lang" class="gb-btn gb-btn-teal" type="button" title="Cambiar idioma de traducción">[IDIOMA: ES]</button>
+        <button id="btn-view" class="gb-btn" type="button" title="Alternar vista 8-bit / escenario real">VISTA: 8BIT</button>
+        <button id="btn-edit" class="gb-btn" type="button" title="Editar muebles del escenario">EDITAR</button>
+        <button id="btn-reset-life" class="gb-btn gb-btn-danger" type="button" title="Reiniciar la vida del poeta">REINICIAR</button>
+        <button id="btn-heritage" class="gb-btn gb-btn-accent" type="button">MEMORIA: 0</button>
+        <button id="btn-audio" class="gb-btn active" type="button">AUDIO: ON</button>
+        <button id="btn-lang" class="gb-btn gb-btn-teal" type="button" title="Cambiar idioma de traducción">IDIOMA: ES</button>
       </div>
       <div class="gb-brand">
-        <span class="gb-tag">1:1</span>
         <span class="gb-title">TOMODASHI</span>
+        <span class="gb-tag">IRL</span>
       </div>
     </footer>
   </div>
 
-  <!-- BIBLIOTECA Modal -->
+  <!-- MEMORIA Modal -->
   <div id="heritage-modal" class="gb-modal hidden" role="dialog" aria-modal="true">
     <div class="gb-dialog">
       <div class="dialog-head">
-        <h2 id="heritage-modal-title">BIBLIOTECA DEL POETA</h2>
+        <h2 id="heritage-modal-title">MEMORIA DEL POETA</h2>
         <button id="btn-close-heritage" class="gb-btn" type="button">X</button>
       </div>
       <p id="heritage-summary" class="death-note"></p>
@@ -831,7 +943,7 @@ body {
       <p id="death-reason" class="death-cause"></p>
       <p id="death-stats" class="death-stats"></p>
       <p id="death-last-line" class="death-quote"></p>
-      <p id="death-note-text" class="death-note">DESCARGA TU BIBLIOTECA ANTES DE REINICIAR. AL EMPEZAR DE NUEVO, LA COLECCIÓN VUELVE A CERO.</p>
+      <p id="death-note-text" class="death-note">DESCARGÁ TU MEMORIA ANTES DE REINICIAR. AL EMPEZAR DE NUEVO, LA COLECCIÓN VUELVE A CERO.</p>
       <div class="dialog-actions">
         <button id="btn-dl-death-txt" class="gb-btn" type="button">DESCARGAR .TXT</button>
         <button id="btn-dl-death-html" class="gb-btn gb-btn-accent" type="button">CUADERNILLO .HTML</button>
@@ -11854,19 +11966,16 @@ body {
   const DICT = {
     es: {
       htmlLang: 'es',
-      langBtn: '[IDIOMA: ES]',
-      audioOn: '[AUDIO: ON]',
-      audioOff: '[AUDIO: OFF]',
-      view8bit: '[VISTA: 8BIT]',
-      viewReal: '[VISTA: REAL]',
-      editBtn: '[EDITAR]',
-      saveBtn: '[GUARDAR]',
-      savedBtn: '[GUARDADO ✓]',
-      savedNotice: 'GUARDADO · RELOJ 1:1 SIGUE ACTIVO',
-      resetLifeBtn: '[REINICIAR]',
-      resetLifeConfirmBtn: '[¿SEGURO?]',
-      resetLifeNotice: '¿REINICIAR VIDA? TOCÁ [¿SEGURO?]',
-      libraryBtn: (n) => `[BIBLIOTECA: ${n}]`,
+      langBtn: 'IDIOMA: ES',
+      audioOn: 'AUDIO: ON',
+      audioOff: 'AUDIO: OFF',
+      view8bit: 'VISTA: 8BIT',
+      viewReal: 'VISTA: REAL',
+      editBtn: 'EDITAR',
+      resetLifeBtn: 'REINICIAR',
+      resetLifeConfirmBtn: '¿SEGURO?',
+      resetLifeNotice: '¿REINICIAR VIDA? TOCÁ ¿SEGURO?',
+      libraryBtn: (n) => `MEMORIA: ${n}`,
       dayWord: 'DÍA',
       moods: {
         luminous: 'LUMINOSO',
@@ -12007,10 +12116,10 @@ body {
       },
       deathReasonFmt: (cause, clock) => `Murió por ${cause} el ${clock}.`,
       libraryModal: {
-        title: 'BIBLIOTECA DEL POETA',
+        title: 'MEMORIA DEL POETA',
         summarySome: (n) => `${n} poema(s) completados en esta vida.`,
         summaryEmpty: 'Aún no hay poemas completados en esta vida.',
-        emptyCard: 'El estante espera su primer poema...',
+        emptyCard: 'Su memoria espera el primer poema...',
         btnTxt: 'DESCARGAR .TXT',
         btnHtml: 'CUADERNILLO .HTML',
         btnReset: 'REINICIAR',
@@ -12019,16 +12128,16 @@ body {
       resetModal: {
         title: '¿REINICIAR LA VIDA DEL POETA?',
         warn: 'ESTA ACCIÓN PONE FIN A SU EXISTENCIA ACTUAL Y BORRA SU MEMORIA.',
-        stats: (d, n) => `DÍA ACTUAL: ${d} · POEMAS EN BIBLIOTECA QUE SE PERDERÁN: ${n}`,
-        note: 'SI REINICIÁS AHORA, TODOS LOS SIGNOS VITALES VUELVEN AL 100%, LA BIBLIOTECA REGRESA A CERO Y COMIENZA UN NUEVO DÍA 1. DESCARGÁ TU CUADERNILLO ANTES SI QUERÉS CONSERVAR SUS VERSOS.',
+        stats: (d, n) => `DÍA ACTUAL: ${d} · POEMAS EN MEMORIA QUE SE PERDERÁN: ${n}`,
+        note: 'SI REINICIÁS AHORA, TODOS LOS SIGNOS VITALES VUELVEN AL 100%, LA MEMORIA REGRESA A CERO Y COMIENZA UN NUEVO DÍA 1. DESCARGÁ TU CUADERNILLO ANTES SI QUERÉS CONSERVAR SUS VERSOS.',
         btnCancel: 'VOLVER',
         btnConfirm: 'SÍ, REINICIAR VIDA',
       },
       deathModal: {
         title: 'EL POETA HA FALLECIDO',
-        stats: (d, n) => `DÍAS SOBREVIVIDOS: ${d} · POEMAS EN BIBLIOTECA: ${n}`,
+        stats: (d, n) => `DÍAS SOBREVIVIDOS: ${d} · POEMAS EN MEMORIA: ${n}`,
         fallbackQuote: '"...y la máquina de escribir quedó en silencio."',
-        note: 'DESCARGA TU BIBLIOTECA ANTES DE REINICIAR. AL EMPEZAR DE NUEVO, LA COLECCIÓN VUELVE A CERO.',
+        note: 'DESCARGÁ TU MEMORIA ANTES DE REINICIAR. AL EMPEZAR DE NUEVO, LA COLECCIÓN VUELVE A CERO.',
         btnRevive: 'REINICIAR',
       },
       editor: {
@@ -12076,19 +12185,16 @@ body {
 
     en: {
       htmlLang: 'en',
-      langBtn: '[LANG: EN]',
-      audioOn: '[AUDIO: ON]',
-      audioOff: '[AUDIO: OFF]',
-      view8bit: '[VIEW: 8BIT]',
-      viewReal: '[VIEW: REAL]',
-      editBtn: '[EDIT]',
-      saveBtn: '[SAVE]',
-      savedBtn: '[SAVED ✓]',
-      savedNotice: 'SAVED · 1:1 CLOCK KEEPS RUNNING',
-      resetLifeBtn: '[RESTART]',
-      resetLifeConfirmBtn: '[SURE?]',
-      resetLifeNotice: 'RESTART LIFE? TAP [SURE?]',
-      libraryBtn: (n) => `[LIBRARY: ${n}]`,
+      langBtn: 'LANG: EN',
+      audioOn: 'AUDIO: ON',
+      audioOff: 'AUDIO: OFF',
+      view8bit: 'VIEW: 8BIT',
+      viewReal: 'VIEW: REAL',
+      editBtn: 'EDIT',
+      resetLifeBtn: 'RESTART',
+      resetLifeConfirmBtn: 'SURE?',
+      resetLifeNotice: 'RESTART LIFE? TAP SURE?',
+      libraryBtn: (n) => `MEMORY: ${n}`,
       dayWord: 'DAY',
       moods: {
         luminous: 'LUMINOUS',
@@ -12229,10 +12335,10 @@ body {
       },
       deathReasonFmt: (cause, clock) => `Died of ${cause} on ${clock}.`,
       libraryModal: {
-        title: "POET'S LIBRARY",
+        title: "POET'S MEMORY",
         summarySome: (n) => `${n} poem(s) completed in this life.`,
         summaryEmpty: 'No poems completed in this life yet.',
-        emptyCard: 'The shelf awaits its first poem...',
+        emptyCard: 'His memory awaits its first poem...',
         btnTxt: 'DOWNLOAD .TXT',
         btnHtml: 'BOOKLET .HTML',
         btnReset: 'RESTART',
@@ -12241,16 +12347,16 @@ body {
       resetModal: {
         title: "RESTART THE POET'S LIFE?",
         warn: 'THIS ENDS HIS CURRENT EXISTENCE AND ERASES HIS MEMORY.',
-        stats: (d, n) => `CURRENT DAY: ${d} · LIBRARY POEMS THAT WILL BE LOST: ${n}`,
-        note: 'IF YOU RESTART NOW, ALL VITALS RETURN TO 100%, THE LIBRARY RESETS TO ZERO AND A BRAND-NEW DAY 1 BEGINS. DOWNLOAD YOUR BOOKLET FIRST IF YOU WANT TO KEEP THESE VERSES.',
+        stats: (d, n) => `CURRENT DAY: ${d} · MEMORY POEMS THAT WILL BE LOST: ${n}`,
+        note: 'IF YOU RESTART NOW, ALL VITALS RETURN TO 100%, MEMORY RESETS TO ZERO AND A BRAND-NEW DAY 1 BEGINS. DOWNLOAD YOUR BOOKLET FIRST IF YOU WANT TO KEEP THESE VERSES.',
         btnCancel: 'CANCEL',
         btnConfirm: 'YES, RESTART LIFE',
       },
       deathModal: {
         title: 'THE POET HAS PASSED AWAY',
-        stats: (d, n) => `DAYS SURVIVED: ${d} · POEMS IN LIBRARY: ${n}`,
+        stats: (d, n) => `DAYS SURVIVED: ${d} · POEMS IN MEMORY: ${n}`,
         fallbackQuote: '"...and the typewriter fell silent."',
-        note: 'DOWNLOAD YOUR LIBRARY BEFORE RESTARTING. STARTING OVER RESETS THE COLLECTION TO ZERO.',
+        note: 'DOWNLOAD HIS MEMORY BEFORE RESTARTING. STARTING OVER RESETS THE COLLECTION TO ZERO.',
         btnRevive: 'RESTART',
       },
       editor: {
@@ -12298,19 +12404,16 @@ body {
 
     fr: {
       htmlLang: 'fr',
-      langBtn: '[LANGUE: FR]',
-      audioOn: '[SON: ON]',
-      audioOff: '[SON: OFF]',
-      view8bit: '[VUE: 8BIT]',
-      viewReal: '[VUE: RÉEL]',
-      editBtn: '[ÉDITER]',
-      saveBtn: '[SAUVER]',
-      savedBtn: '[SAUVÉ ✓]',
-      savedNotice: 'SAUVÉ · L’HORLOGE 1:1 CONTINUE',
-      resetLifeBtn: '[REJOUER]',
-      resetLifeConfirmBtn: '[SÛR ?]',
-      resetLifeNotice: 'RECOMMENCER SA VIE ? TOUCHEZ [SÛR ?]',
-      libraryBtn: (n) => `[BIBLIOTHÈQUE: ${n}]`,
+      langBtn: 'LANGUE: FR',
+      audioOn: 'SON: ON',
+      audioOff: 'SON: OFF',
+      view8bit: 'VUE: 8BIT',
+      viewReal: 'VUE: RÉEL',
+      editBtn: 'ÉDITER',
+      resetLifeBtn: 'REJOUER',
+      resetLifeConfirmBtn: 'SÛR ?',
+      resetLifeNotice: 'RECOMMENCER SA VIE ? TOUCHEZ SÛR ?',
+      libraryBtn: (n) => `MÉMOIRE: ${n}`,
       dayWord: 'JOUR',
       moods: {
         luminous: 'LUMINEUX',
@@ -12451,10 +12554,10 @@ body {
       },
       deathReasonFmt: (cause, clock) => `Mort de ${cause} le ${clock}.`,
       libraryModal: {
-        title: 'BIBLIOTHÈQUE DU POÈTE',
+        title: 'MÉMOIRE DU POÈTE',
         summarySome: (n) => `${n} poème(s) achevé(s) dans cette vie.`,
         summaryEmpty: 'Aucun poème achevé dans cette vie pour l’instant.',
-        emptyCard: 'L’étagère attend son premier poème...',
+        emptyCard: 'Sa mémoire attend son premier poème...',
         btnTxt: 'TÉLÉCHARGER .TXT',
         btnHtml: 'LIVRET .HTML',
         btnReset: 'RECOMMENCER',
@@ -12463,16 +12566,16 @@ body {
       resetModal: {
         title: 'RECOMMENCER LA VIE DU POÈTE ?',
         warn: 'CETTE ACTION MET FIN À SON EXISTENCE ACTUELLE ET EFFACE SA MÉMOIRE.',
-        stats: (d, n) => `JOUR ACTUEL : ${d} · POÈMES EN BIBLIOTHÈQUE QUI SERONT PERDUS : ${n}`,
-        note: 'SI VOUS RECOMMENCEZ MAINTENANT, TOUS LES SIGNES VITAUX REVIENNENT À 100%, LA BIBLIOTHÈQUE REPART À ZÉRO ET UN NOUVEAU JOUR 1 COMMENCE. TÉLÉCHARGEZ VOTRE LIVRET AVANT SI VOUS VOULEZ GARDER SES VERS.',
+        stats: (d, n) => `JOUR ACTUEL : ${d} · POÈMES EN MÉMOIRE QUI SERONT PERDUS : ${n}`,
+        note: 'SI VOUS RECOMMENCEZ MAINTENANT, TOUS LES SIGNES VITAUX REVIENNENT À 100%, LA MÉMOIRE REPART À ZÉRO ET UN NOUVEAU JOUR 1 COMMENCE. TÉLÉCHARGEZ VOTRE LIVRET AVANT SI VOUS VOULEZ GARDER SES VERS.',
         btnCancel: 'ANNULER',
         btnConfirm: 'OUI, RECOMMENCER',
       },
       deathModal: {
         title: 'LE POÈTE NOUS A QUITTÉS',
-        stats: (d, n) => `JOURS VÉCUS: ${d} · POÈMES EN BIBLIOTHÈQUE: ${n}`,
+        stats: (d, n) => `JOURS VÉCUS: ${d} · POÈMES EN MÉMOIRE: ${n}`,
         fallbackQuote: '"...et la machine à écrire resta silencieuse."',
-        note: 'TÉLÉCHARGEZ VOTRE BIBLIOTHÈQUE AVANT DE RECOMMENCER. REJOUER REMET LA COLLECTION À ZÉRO.',
+        note: 'TÉLÉCHARGEZ SA MÉMOIRE AVANT DE RECOMMENCER. REJOUER REMET LA COLLECTION À ZÉRO.',
         btnRevive: 'RECOMMENCER',
       },
       editor: {
@@ -12520,19 +12623,16 @@ body {
 
     pt: {
       htmlLang: 'pt',
-      langBtn: '[IDIOMA: PT]',
-      audioOn: '[ÁUDIO: ON]',
-      audioOff: '[ÁUDIO: OFF]',
-      view8bit: '[VISTA: 8BIT]',
-      viewReal: '[VISTA: REAL]',
-      editBtn: '[EDITAR]',
-      saveBtn: '[SALVAR]',
-      savedBtn: '[SALVO ✓]',
-      savedNotice: 'SALVO · RELÓGIO 1:1 SEGUE ATIVO',
-      resetLifeBtn: '[REINICIAR]',
-      resetLifeConfirmBtn: '[CERTEZA?]',
-      resetLifeNotice: 'REINICIAR VIDA? TOQUE [CERTEZA?]',
-      libraryBtn: (n) => `[BIBLIOTECA: ${n}]`,
+      langBtn: 'IDIOMA: PT',
+      audioOn: 'ÁUDIO: ON',
+      audioOff: 'ÁUDIO: OFF',
+      view8bit: 'VISTA: 8BIT',
+      viewReal: 'VISTA: REAL',
+      editBtn: 'EDITAR',
+      resetLifeBtn: 'REINICIAR',
+      resetLifeConfirmBtn: 'CERTEZA?',
+      resetLifeNotice: 'REINICIAR VIDA? TOQUE CERTEZA?',
+      libraryBtn: (n) => `MEMÓRIA: ${n}`,
       dayWord: 'DIA',
       moods: {
         luminous: 'LUMINOSO',
@@ -12673,10 +12773,10 @@ body {
       },
       deathReasonFmt: (cause, clock) => `Faleceu por ${cause} em ${clock}.`,
       libraryModal: {
-        title: 'BIBLIOTECA DO POETA',
+        title: 'MEMÓRIA DO POETA',
         summarySome: (n) => `${n} poema(s) concluído(s) nesta vida.`,
         summaryEmpty: 'Ainda não há poemas concluídos nesta vida.',
-        emptyCard: 'A estante aguarda seu primeiro poema...',
+        emptyCard: 'Sua memória aguarda o primeiro poema...',
         btnTxt: 'BAIXAR .TXT',
         btnHtml: 'CADERNO .HTML',
         btnReset: 'REINICIAR',
@@ -12685,16 +12785,16 @@ body {
       resetModal: {
         title: 'REINICIAR A VIDA DO POETA?',
         warn: 'ESTA AÇÃO ENCERRA A EXISTÊNCIA ATUAL E APAGA SUA MEMÓRIA.',
-        stats: (d, n) => `DIA ATUAL: ${d} · POEMAS NA BIBLIOTECA QUE SERÃO PERDIDOS: ${n}`,
-        note: 'SE REINICIAR AGORA, TODOS OS SINAIS VITAIS VOLTAM A 100%, A BIBLIOTECA ZERA E UM NOVO DIA 1 COMEÇA. BAIXE SEU CADERNO ANTES SE QUISER GUARDAR ESTES VERSOS.',
+        stats: (d, n) => `DIA ATUAL: ${d} · POEMAS NA MEMÓRIA QUE SERÃO PERDIDOS: ${n}`,
+        note: 'SE REINICIAR AGORA, TODOS OS SINAIS VITAIS VOLTAM A 100%, A MEMÓRIA ZERA E UM NOVO DIA 1 COMEÇA. BAIXE SEU CADERNO ANTES SE QUISER GUARDAR ESTES VERSOS.',
         btnCancel: 'CANCELAR',
         btnConfirm: 'SIM, REINICIAR VIDA',
       },
       deathModal: {
         title: 'O POETA FALECEU',
-        stats: (d, n) => `DIAS SOBREVIVIDOS: ${d} · POEMAS NA BIBLIOTECA: ${n}`,
+        stats: (d, n) => `DIAS SOBREVIVIDOS: ${d} · POEMAS NA MEMÓRIA: ${n}`,
         fallbackQuote: '"...e a máquina de escrever ficou em silêncio."',
-        note: 'BAIXE SUA BIBLIOTECA ANTES DE REINICIAR. AO RECOMEÇAR, A COLEÇÃO VOLTA A ZERO.',
+        note: 'BAIXE SUA MEMÓRIA ANTES DE REINICIAR. AO RECOMEÇAR, A COLEÇÃO VOLTA A ZERO.',
         btnRevive: 'REINICIAR',
       },
       editor: {
@@ -20290,7 +20390,6 @@ body {
     const clockEl = document.getElementById('clock-display');
     const btnView = document.getElementById('btn-view');
     const btnEdit = document.getElementById('btn-edit');
-    const btnSave = document.getElementById('btn-save');
     const btnResetLife = document.getElementById('btn-reset-life');
     const btnLang = document.getElementById('btn-lang');
     const btnHeritage = document.getElementById('btn-heritage');
@@ -20397,11 +20496,55 @@ body {
       if (btnConfirmReset && rm.btnConfirm) btnConfirmReset.textContent = rm.btnConfirm;
     }
 
+    function runIntroSplash() {
+      const splash = document.getElementById('intro-splash');
+      const prod = document.getElementById('intro-producer');
+      const title = document.getElementById('intro-title');
+      if (!splash || !prod || !title) return;
+
+      let finished = false;
+      const timers = [];
+      const closeSplash = () => {
+        if (finished) return;
+        finished = true;
+        timers.forEach((id) => clearTimeout(id));
+        splash.classList.add('fade-out');
+        setTimeout(() => {
+          if (splash.parentNode) splash.parentNode.removeChild(splash);
+        }, 520);
+      };
+
+      const startedAt = performance.now();
+      const trySkip = () => {
+        if (performance.now() - startedAt > 420) closeSplash();
+      };
+      splash.addEventListener('click', trySkip);
+      window.addEventListener('keydown', function onIntroKey(e) {
+        if (finished) {
+          window.removeEventListener('keydown', onIntroKey);
+          return;
+        }
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+          trySkip();
+        }
+      });
+
+      timers.push(setTimeout(() => {
+        if (finished) return;
+        prod.classList.add('hidden-card');
+      }, 1650));
+      timers.push(setTimeout(() => {
+        if (finished) return;
+        title.classList.remove('hidden-card');
+      }, 2050));
+      timers.push(setTimeout(closeSplash, 3650));
+    }
+
+    runIntroSplash();
+
     function performFullRestart() {
       heritage.clear();
       try { window.localStorage.removeItem(SAVE_STORAGE_KEY); } catch (_) {}
-      saveNoticeUntil = 0;
-      updateSaveBtn();
       updateResetLifeBtn();
       updateHeritageBadge();
       deathOverlayEl.classList.add('hidden');
@@ -20412,16 +20555,6 @@ body {
       persistGame();
       updatePoemBanner(game.getCurrentPoem(), game.targetLang);
       syncHud();
-    }
-
-    let saveNoticeUntil = 0;
-
-    function updateSaveBtn() {
-      if (!btnSave) return;
-      const t = getI18n();
-      const showSaved = performance.now() < saveNoticeUntil;
-      btnSave.textContent = showSaved ? t.savedBtn : t.saveBtn;
-      btnSave.classList.toggle('active', showSaved);
     }
 
     function updateAudioBtn() {
@@ -20523,7 +20656,6 @@ body {
       }
 
       btnLang.textContent = t.langBtn;
-      updateSaveBtn();
       updateResetLifeBtn();
       updateAudioBtn();
       updateHeritageBadge();
@@ -20669,19 +20801,6 @@ body {
       await audio.toggle();
       updateAudioBtn();
     });
-
-    if (btnSave) {
-      btnSave.addEventListener('click', () => {
-        if (!game.alive) return;
-        const t = getI18n();
-        saveNoticeUntil = performance.now() + 3400;
-        persistGame();
-        updateSaveBtn();
-        syncHud();
-        actionPromptEl.textContent = t.savedNotice;
-        actionPromptEl.classList.add('highlight');
-      });
-    }
 
     btnRevive.addEventListener('click', performFullRestart);
 
@@ -21007,9 +21126,6 @@ body {
       if (renderer.hoveredObj) {
         actionPromptEl.textContent = describeObject(renderer.hoveredObj);
         actionPromptEl.classList.add('highlight');
-      } else if (performance.now() < saveNoticeUntil) {
-        actionPromptEl.textContent = t.savedNotice;
-        actionPromptEl.classList.add('highlight');
       } else if (game.alive && v.salud <= 25) {
         actionPromptEl.textContent = t.alerts.criticalHealth;
         actionPromptEl.classList.add('alert');
@@ -21101,7 +21217,6 @@ body {
 
       if (now - hudTs >= 110) {
         hudTs = now;
-        updateSaveBtn();
         updateResetLifeBtn();
         syncHud();
       }
