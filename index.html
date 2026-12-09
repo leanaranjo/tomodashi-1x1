@@ -14382,6 +14382,8 @@ body {
         startleTimer: 0,
         startleHop: null,
         pendingThunderDescend: false,
+        stormFrightCount: 0,
+        avoidWindowForStorm: false,
         hideUntilT: 0,
         rainWatchUntilT: 0,
         rainCooldownUntilT: 0,
@@ -14841,13 +14843,26 @@ body {
     }
 
     _findPathAvoidingPoet(sx, sy, gx, gy) {
-      if (!this._isPoetOccupyingFloor()) {
+      const avoidPoet = this._isPoetOccupyingFloor() && Math.hypot(gx - this.x, gy - this.y) >= 0.85;
+      const avoidWin = Boolean(
+        this.cat &&
+        this.weather === 'storm' &&
+        this.cat.avoidWindowForStorm &&
+        !this._isTileInWindowZone(gx, gy) &&
+        !this._isTileInWindowZone(sx, sy)
+      );
+      if (!avoidPoet && !avoidWin) {
         return this.apt.findPath(sx, sy, gx, gy);
       }
-      if (Math.hypot(gx - this.x, gy - this.y) < 0.85) {
-        return this.apt.findPath(sx, sy, gx, gy);
-      }
-      return this.apt.findPath(sx, sy, gx, gy, (tx, ty) => Math.hypot(tx - this.x, ty - this.y) < 0.88);
+      const pth = this.apt.findPath(sx, sy, gx, gy, (tx, ty) => {
+        if (avoidPoet && Math.hypot(tx - this.x, ty - this.y) < 0.88) return true;
+        if (avoidWin && this._isTileInWindowZone(tx, ty)) return true;
+        return false;
+      });
+      if (pth.length > 0 || !avoidWin) return pth;
+      return avoidPoet
+        ? this.apt.findPath(sx, sy, gx, gy, (tx, ty) => Math.hypot(tx - this.x, ty - this.y) < 0.88)
+        : this.apt.findPath(sx, sy, gx, gy);
     }
 
     _nudgeCatAsideFromPoet(poetDirX = 0, poetDirY = 0) {
@@ -15351,21 +15366,22 @@ body {
       return this.apt.evaluateLightAt(tx, ty, this.hour, this.simTime).intensity < 0.34;
     }
 
+    _isTileInWindowZone(tx, ty) {
+      const win = this.apt.getObjectById('window');
+      const wx0 = this.apt.windowSpan ? this.apt.windowSpan.x0 : (win ? win.x : 6);
+      const wx1 = this.apt.windowSpan ? this.apt.windowSpan.x1 : (win ? win.x + win.w : 10);
+      const wyBase = win ? win.y : 0;
+      const wyFront = win ? win.y + win.h : 0.5;
+      return tx >= wx0 - 0.5 && tx <= wx1 + 0.5 && ty >= wyBase && ty <= wyFront + 3.1;
+    }
+
     _isCatExposedToWindowLightning(cat) {
       if (!cat || cat.isAway) return false;
       // Si está trepado a algún mueble (biblioteca, heladera, sillón, cama), dormido o refugiado, no se asusta
       if (cat.perchObjId || cat.z > 0.2) return false;
       if (cat.state === 'sleep_bed' || cat.state === 'hide') return false;
       if (cat.state === 'watch_window') return true;
-      const win = this.apt.getObjectById('window');
-      const wx0 = this.apt.windowSpan ? this.apt.windowSpan.x0 : (win ? win.x : 6);
-      const wx1 = this.apt.windowSpan ? this.apt.windowSpan.x1 : (win ? win.x + win.w : 10);
-      const wyBase = win ? win.y : 0;
-      const wyFront = win ? win.y + win.h : 0.5;
-      // Solo lo sorprende el relámpago si está pasando o detenido justo frente al ventanal
-      const inFrontX = cat.x >= wx0 - 0.5 && cat.x <= wx1 + 0.5;
-      const inFrontY = cat.y >= wyBase && cat.y <= wyFront + 3.1;
-      return inFrontX && inFrontY;
+      return this._isTileInWindowZone(cat.x, cat.y);
     }
 
     onThunderStrike() {
@@ -15382,6 +15398,10 @@ body {
       cat.afterDescendWalk = null;
       cat.crouchTimer = 0;
       cat.path = [];
+      cat.stormFrightCount = (cat.stormFrightCount || 0) + 1;
+      if (cat.stormFrightCount >= 2) {
+        cat.avoidWindowForStorm = true;
+      }
       cat.hideUntilT = this.simTime + 11.0 + Math.random() * 6.5;
       cat.nextDecisionT = cat.hideUntilT + 2.0;
 
@@ -15395,7 +15415,10 @@ body {
         cat.startleHop = { elapsed: 0, dur: 0.44, peakZ: 0.52 };
       }
 
-      if (this.simTime - (cat._lastThunderLogT || -999) > 14.0) {
+      if (cat.stormFrightCount === 2) {
+        cat._lastThunderLogT = this.simTime;
+        this._log('Sumi se asustó otra vez y aprendió a mantenerse lejos de la ventana durante la tormenta.', 'log-info');
+      } else if (this.simTime - (cat._lastThunderLogT || -999) > 14.0) {
         cat._lastThunderLogT = this.simTime;
         this._log('Un relámpago frente a la ventana asustó a Sumi y corrió a refugiarse.', 'log-info');
       }
@@ -15529,6 +15552,13 @@ body {
       const isRaining = cat.weather === 'rain' || isStorm;
       const isNight = this.hour >= 19.0 || this.hour < 6.0;
       const isWarmSun = cat.weather === 'sunny' && this.hour >= 11.0 && this.hour < 18.0;
+
+      // Cuando pasa la tormenta eléctrica, olvida la cautela hacia el ventanal para próximas lluvias
+      if (!isStorm && (cat.stormFrightCount > 0 || cat.avoidWindowForStorm)) {
+        cat.stormFrightCount = 0;
+        cat.avoidWindowForStorm = false;
+      }
+      const avoidingWindow = isStorm && Boolean(cat.avoidWindowForStorm);
 
       // Sincronizar reacción al sueño del poeta y cancelar inmediatamente rumbo a la cama si ya se levantó
       if (this.state === 'sleeping') {
@@ -15933,8 +15963,8 @@ body {
         return;
       }
 
-      // Prioridad B: Lluvia -> la contempla embelesada un buen rato, luego alterna vida normal y vuelve periódicamente
-      if (isRaining) {
+      // Prioridad B: Lluvia -> la contempla embelesada, salvo si ya se asustó 2 veces en la tormenta actual
+      if (isRaining && !avoidingWindow) {
         cat.leavingHome = false;
         if (cat.state === 'watch_window') {
           if (this.simTime < (cat.rainWatchUntilT || 0)) {
@@ -15960,6 +15990,11 @@ body {
             return;
           }
         }
+      } else if (avoidingWindow && cat.state === 'watch_window') {
+        cat.state = 'sit';
+        const hs = this._getCatHideSpot();
+        sendCatTo(hs.x, hs.y, 'hide');
+        return;
       }
 
       // Prioridad C: Poeta escribiendo -> de noche trepa a la biblioteca; con calor soleado alterna heladera/sillón/escritorio
@@ -15994,21 +16029,21 @@ body {
             }
           }
 
-          if (isWarmSun && !isNight && r < 0.34) {
+          if (isWarmSun && !isNight && !avoidingWindow && r < 0.34) {
             if (sendCatToPerch('fridge')) {
               cat.nextDecisionT = this.simTime + 20 + Math.random() * 14;
               return;
             }
           }
 
-          if (r >= 0.72 && r < 0.90) {
+          if (r >= 0.72 && r < (avoidingWindow ? 0.99 : 0.90)) {
             if (sendCatToPerch('sofa')) {
               cat.nextDecisionT = this.simTime + 18 + Math.random() * 14;
               return;
             }
           }
 
-          if (r >= 0.92 && this.simTime > 45) {
+          if (!avoidingWindow && r >= 0.92 && this.simTime > 45) {
             const ex = this._getKitchenThresholdTile();
             cat.leavingHome = true;
             cat.sitTimer = 0;
@@ -16036,9 +16071,21 @@ body {
         return;
       }
 
-      // Prioridad D: Vida libre -> calor sobre la heladera, siesta en sillón, paseo afuera o alfombra
+      // Prioridad D: Vida libre -> calor sobre la heladera, siesta en sillón, paseo afuera o alfombra (respetando refugio lejos del ventanal)
       if (this.simTime >= cat.nextDecisionT) {
         const r = Math.random();
+        if (avoidingWindow) {
+          if (isNight && r < 0.38) {
+            sendCatToPerch('bookshelf');
+          } else if (r < 0.78) {
+            sendCatToPerch('sofa');
+          } else {
+            const hs = this._getCatHideSpot();
+            sendCatTo(hs.x, hs.y, 'lie');
+          }
+          cat.nextDecisionT = this.simTime + 16 + Math.random() * 12;
+          return;
+        }
         if (isWarmSun && r < 0.48) {
           sendCatToPerch('fridge');
           cat.nextDecisionT = this.simTime + 20 + Math.random() * 14;
@@ -16264,6 +16311,8 @@ body {
           startleTimer: 0,
           startleHop: null,
           pendingThunderDescend: false,
+          stormFrightCount: Number(saved.cat.stormFrightCount || 0),
+          avoidWindowForStorm: Boolean(saved.cat.avoidWindowForStorm),
           rainWatchUntilT: 0,
           rainCooldownUntilT: 0,
           sleepFollowAtT: 0,

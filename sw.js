@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tomodashi-irl-v239';
+const CACHE_NAME = 'tomodashi-irl-v240';
 const CORE_ASSETS = [
   './',
   './index.html',
