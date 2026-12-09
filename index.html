@@ -16393,6 +16393,12 @@ body {
       this._wCloudAmt = this.weather === 'sunny' ? 0 : 1;
       this._wRainAmt = (this.weather === 'rain' || this.weather === 'storm') ? 1 : 0;
       this._wStormAmt = this.weather === 'storm' ? 1 : 0;
+      this._cloudDrift = 0;
+      this._rainFall = 0;
+      this._curtainPhase = 0;
+      this._curtainPhase2 = 0;
+      this._curtainBillowPhase = 0;
+      this._curtainGustPhase = 0;
       this._lastWeatherFrameMs = performance.now();
       this._lightningTimer = 8 + Math.random() * 14;
       this._lightningFlash = 0;
@@ -17106,6 +17112,19 @@ body {
       this._wRainAmt  = lerp(this._wRainAmt,  tRain,  wRate);
       this._wStormAmt = lerp(this._wStormAmt, tStorm, wRate);
 
+      // Integrar fase frame a frame con wDt evita saltos/aceleraciones 2x+ al cambiar de clima
+      const curCloudSpd = lerp(lerp(0.018, 0.032, this._wCloudAmt), 0.052, this._wRainAmt);
+      this._cloudDrift = (this._cloudDrift + wDt * curCloudSpd) % 560.0;
+      const curRainSpd = lerp(2.4, 3.5, this._wStormAmt);
+      if (this._wRainAmt > 0.01) {
+        this._rainFall = (this._rainFall + wDt * curRainSpd) % 10000.0;
+      }
+      const curWindFreq = lerp(lerp(lerp(0.65, 0.95, this._wCloudAmt), 1.35, this._wRainAmt), 1.75, this._wStormAmt);
+      this._curtainPhase = (this._curtainPhase + wDt * curWindFreq) % (Math.PI * 200);
+      this._curtainPhase2 = (this._curtainPhase2 + wDt * (curWindFreq * 1.38)) % (Math.PI * 200);
+      this._curtainBillowPhase = (this._curtainBillowPhase + wDt * (curWindFreq * 0.72)) % (Math.PI * 200);
+      this._curtainGustPhase = (this._curtainGustPhase + wDt * 0.55) % (Math.PI * 200);
+
       if (this._wStormAmt > 0.35 && this.weather === 'storm') {
         if (t >= this._lightningTimer) {
           this._lightningFlash = 1.0;
@@ -17273,8 +17292,7 @@ body {
         }
       }
 
-      // Nubes esponjosas multicapa (cúmulos orgánicos con transición gradual de densidad y color)
-      const cloudSpd = lerp(lerp(0.038, 0.065, cloudAmt), 0.11, rainAmt);
+      // Nubes esponjosas multicapa con desplazamiento 1:1 calmo y continuo
       const sunCloudRgb = lerpRgb([88, 112, 153], [255, 255, 255], dayVis);
       const ovCloudRgb = lerpRgb([74, 94, 130], [228, 235, 240], dayVis);
       const rainCloudRgb = lerpRgb([27, 39, 64], [76, 92, 108], dayVis);
@@ -17287,7 +17305,7 @@ body {
         [[0.17, 0.28, 0.52], [0.40, 0.76, 0.88], [0.64, 0.56, 0.72], [0.85, 0.30, 0.48]],
       ];
       const drawCloud = (cxOff, cz, cw, ch, shapeIdx = 0, spdMult = 1.0) => {
-        const drift = (t * cloudSpd * spdMult) % 5.6;
+        const drift = (this._cloudDrift * spdMult) % 5.6;
         const cx = wx0 - 1.1 + ((cxOff + drift) % 5.6);
         const pBaseL = p(cx, 0.036, cz);
         const pTopL = p(cx, 0.036, cz + ch);
@@ -17366,15 +17384,14 @@ body {
           }
         }
         const dropCount = Math.min(74, Math.max(4, Math.round(44 * rainAmt + 28 * stormAmt)));
-        const baseSpd = lerp(2.65, 3.9, stormAmt);
-        const wind = lerp(0.042, 0.075, stormAmt) + Math.sin(t * 1.3) * lerp(0.010, 0.022, stormAmt);
+        const wind = lerp(0.042, 0.075, stormAmt) + Math.sin(this._curtainGustPhase) * lerp(0.010, 0.022, stormAmt);
         const rainRgb = lerpRgb([185, 224, 255], [228, 244, 255], dayVis);
         const spanW = wx1 - wx0;
         const spanH = 2.22;
 
         for (let ri = 0; ri < dropCount; ri++) {
           const d = this._rainDrops[ri];
-          const fall = d.phase + t * baseSpd * d.spd;
+          const fall = d.phase + this._rainFall * d.spd;
           const cycle = Math.floor(fall / spanH);
           const fracZ = fall - cycle * spanH;
           const randX = Math.abs(Math.sin(d.seed + cycle * 12.9898) * 43758.5453) % 1;
@@ -17405,14 +17422,13 @@ body {
       c2d.beginPath(); c2d.arc(rodL[0], rodL[1], Math.max(1.8, 2.6 * sx), 0, Math.PI * 2); c2d.fill();
       c2d.beginPath(); c2d.arc(rodR[0], rodR[1], Math.max(1.8, 2.6 * sx), 0, Math.PI * 2); c2d.fill();
 
-      // Cortinas vivas con pliegues y oleaje acoplado gradualmente al viento del clima exterior
-      const gust = 0.65 + 0.35 * Math.sin(t * 1.65) * Math.cos(t * 0.58);
-      const windAmp  = lerp(lerp(lerp(0.045, 0.13, cloudAmt), 0.22, rainAmt), 0.34, stormAmt) * gust;
-      const windFreq = lerp(lerp(lerp(1.35, 2.3, cloudAmt), 3.5, rainAmt), 5.2, stormAmt);
-      const billowY  = lerp(lerp(lerp(0.04, 0.14, cloudAmt), 0.26, rainAmt), 0.42, stormAmt) * gust;
+      // Cortinas vivas con pliegues amplios y oleaje lento sin vibración
+      const gust = 0.68 + 0.32 * Math.sin(this._curtainGustPhase) * Math.cos(this._curtainGustPhase * 0.42);
+      const windAmp  = lerp(lerp(lerp(0.08, 0.20, cloudAmt), 0.34, rainAmt), 0.48, stormAmt) * gust;
+      const billowY  = lerp(lerp(lerp(0.10, 0.24, cloudAmt), 0.42, rainAmt), 0.62, stormAmt) * gust;
 
       const drawCurtain = (xOutTop, xInTop, isLeft) => {
-        const steps = 5;
+        const steps = 7;
         const zTop = 2.84, zBot = 0.52;
         const phase = isLeft ? 0.0 : 1.15;
         const outPts = [];
@@ -17423,15 +17439,16 @@ body {
 
         for (let i = 0; i <= steps; i++) {
           const f = i / steps;
-          const z = lerp(zTop, zBot, f);
-          // Onda viajera desde el barral hacia la base (el borde interno flamea más libremente)
-          const wave = Math.sin(t * windFreq - f * 2.7 + phase) * windAmp * Math.pow(f, 1.15);
-          const wave2 = Math.sin(t * (windFreq * 1.45) - f * 4.1 + phase * 1.7) * (windAmp * 0.32) * f * f;
-          const pushY = 0.07 + (billowY * (0.45 + 0.55 * Math.sin(t * (windFreq * 0.72) - f * 1.8 + phase)) * f * f);
-          // Leve caída natural hacia el costado exterior en el borde inferior
-          const xOut = xOutTop + (isLeft ? -0.05 : 0.05) * f + wave * 0.28;
-          const xIn  = xInTop - dirIn * 0.14 * Math.sin(f * Math.PI * 0.75) + wave + wave2;
-          const yOut = 0.07 + pushY * 0.35;
+          const ease = Math.pow(f, 1.35);
+          const z = lerp(zTop, zBot, f) + billowY * 0.14 * ease * (0.4 + 0.6 * Math.sin(this._curtainBillowPhase + phase));
+          // Onda viajera lenta que despliega la tela hacia el interior de la habitación
+          const wave = Math.sin(this._curtainPhase - f * 2.2 + phase) * windAmp * ease;
+          const wave2 = Math.sin(this._curtainPhase2 - f * 3.1 + phase * 1.4) * (windAmp * 0.26) * f * f;
+          const inwardSweep = dirIn * windAmp * 0.42 * ease;
+          const pushY = 0.07 + (billowY * (0.45 + 0.55 * Math.sin(this._curtainBillowPhase - f * 1.6 + phase)) * ease);
+          const xOut = xOutTop + (isLeft ? -0.06 : 0.06) * f + (wave + inwardSweep * 0.45) * 0.38;
+          const xIn  = xInTop - dirIn * 0.14 * Math.sin(f * Math.PI * 0.72) + inwardSweep + wave + wave2;
+          const yOut = 0.07 + pushY * 0.42;
           const yIn  = Math.max(0.07, pushY);
 
           outPts.push(p(xOut, yOut, z));
