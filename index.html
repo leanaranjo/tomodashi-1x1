@@ -56,7 +56,7 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Intro Splash: EKLEKTIKÓS -> TOMODASHI */
+/* Intro Splash: solo textos centrados exactamente en el mismo eje (EKLÉKTIKOS -> TOMODASHI) */
 .intro-splash {
   position: fixed;
   inset: 0;
@@ -66,7 +66,7 @@ html, body {
   justify-content: center;
   z-index: 9000;
   opacity: 1;
-  transition: opacity 0.5s ease;
+  transition: opacity 0.55s ease;
   cursor: pointer;
 }
 
@@ -76,78 +76,84 @@ html, body {
 }
 
 .intro-stage {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 100%;
-  min-height: 140px;
+  min-height: 120px;
   padding: 20px;
 }
 
 .intro-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 0.42s ease, transform 0.42s ease;
-}
-
-.intro-card.hidden-card {
-  position: absolute;
-  opacity: 0;
-  transform: translateY(4px);
-  pointer-events: none;
-}
-
-.intro-producer {
-  animation: intro-fade-in 0.55s ease;
-}
-
-@keyframes intro-fade-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.intro-logo-eklektikos {
+  grid-area: 1 / 1;
   font-family: var(--font-ui);
   font-size: clamp(22px, 6.4vw, 38px);
-  font-weight: 700;
-  color: var(--lemon);
-  letter-spacing: 5px;
-  padding: 0 4px 8px 9px;
-  border-bottom: 2px solid var(--orange);
-  text-align: center;
-  text-shadow: 0 2px 0 rgba(252, 134, 18, 0.45);
-}
-
-.intro-emblem {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #0a0e22;
-  border: 2px solid var(--orange);
-  box-shadow: 0 0 0 2px #008066, 0 0 22px rgba(255, 250, 126, 0.16);
-  color: var(--lemon);
-  font-family: var(--font-ui);
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.intro-logo-tomodashi {
-  font-family: var(--font-ui);
-  font-size: clamp(24px, 7vw, 44px);
   font-weight: 700;
   color: var(--lemon);
   letter-spacing: 4px;
   padding-left: 4px;
   text-align: center;
+  white-space: nowrap;
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0);
+  transition:
+    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    letter-spacing 0.55s ease,
+    filter 0.42s ease;
+}
+
+.intro-card.hidden-card {
+  opacity: 0;
+  transform: scale(0.94);
+  letter-spacing: 8px;
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+.intro-card.leaving-card {
+  opacity: 0;
+  transform: scale(1.04);
+  letter-spacing: 6px;
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+.intro-producer {
+  text-shadow: 0 2px 0 rgba(252, 134, 18, 0.48);
+  animation: intro-word-in 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.intro-title {
   text-shadow: 0 3px 0 var(--orange);
+}
+
+.intro-title:not(.hidden-card):not(.leaving-card) {
+  animation: intro-title-glow 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes intro-word-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+    letter-spacing: 9px;
+    filter: blur(1px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    letter-spacing: 4px;
+    filter: blur(0);
+  }
+}
+
+@keyframes intro-title-glow {
+  from {
+    text-shadow: 0 3px 0 var(--orange), 0 0 8px rgba(255, 250, 126, 0.12);
+  }
+  to {
+    text-shadow: 0 3px 0 var(--orange), 0 0 20px rgba(255, 250, 126, 0.38);
+  }
 }
 
 /* Sutil textura CRT retro (scanlines + viñeta óptica) */
@@ -808,13 +814,8 @@ body {
 <body>
   <div id="intro-splash" class="intro-splash" role="presentation" aria-live="polite">
     <div class="intro-stage">
-      <div id="intro-producer" class="intro-card intro-producer">
-        <div class="intro-logo-eklektikos">EKLEKTIKÓS</div>
-      </div>
-      <div id="intro-title" class="intro-card intro-title hidden-card">
-        <div class="intro-emblem" aria-hidden="true">シ</div>
-        <div class="intro-logo-tomodashi">TOMODASHI</div>
-      </div>
+      <div id="intro-producer" class="intro-card intro-producer">EKLÉKTIKOS</div>
+      <div id="intro-title" class="intro-card intro-title hidden-card">TOMODASHI</div>
     </div>
   </div>
   <div class="crt-overlay" aria-hidden="true"></div>
@@ -889,10 +890,10 @@ body {
       <div class="gb-controls">
         <button id="btn-view" class="gb-btn" type="button" title="Alternar vista 8-bit / escenario real">VISTA: 8BIT</button>
         <button id="btn-edit" class="gb-btn" type="button" title="Editar muebles del escenario">EDITAR</button>
-        <button id="btn-reset-life" class="gb-btn gb-btn-danger" type="button" title="Reiniciar la vida del poeta">REINICIAR</button>
         <button id="btn-heritage" class="gb-btn gb-btn-accent" type="button">MEMORIA: 0</button>
         <button id="btn-audio" class="gb-btn active" type="button">AUDIO: ON</button>
         <button id="btn-lang" class="gb-btn gb-btn-teal" type="button" title="Cambiar idioma de traducción">IDIOMA: ES</button>
+        <button id="btn-reset-life" class="gb-btn gb-btn-danger" type="button" title="Reiniciar la vida del poeta">REINICIAR</button>
       </div>
       <div class="gb-brand">
         <span class="gb-title">TOMODASHI</span>
@@ -20458,11 +20459,25 @@ body {
       { code: 'pt', label: 'PORTUGUÊS' },
     ];
     let langIdx = 0;
+    let hasSavedLang = false;
+    let userChoseLangManually = false;
     try {
       const savedLang = (window.localStorage.getItem(LANG_STORAGE_KEY) || '').toLowerCase();
       const foundIdx = langs.findIndex((l) => l.code === savedLang);
-      if (foundIdx >= 0) langIdx = foundIdx;
+      if (foundIdx >= 0) {
+        langIdx = foundIdx;
+        hasSavedLang = true;
+      }
     } catch (_) {}
+
+    if (!hasSavedLang) {
+      const navCode = String(
+        (typeof navigator !== 'undefined' && (navigator.language || (navigator.languages && navigator.languages[0]))) || ''
+      ).toLowerCase().slice(0, 2);
+      const navIdx = langs.findIndex((l) => l.code === navCode);
+      const enIdx = langs.findIndex((l) => l.code === 'en');
+      langIdx = navIdx >= 0 ? navIdx : (enIdx >= 0 ? enIdx : 0);
+    }
 
     let game = null;
     let renderer = null;
@@ -20531,16 +20546,77 @@ body {
 
       timers.push(setTimeout(() => {
         if (finished) return;
-        prod.classList.add('hidden-card');
-      }, 1650));
+        prod.classList.add('leaving-card');
+      }, 1600));
       timers.push(setTimeout(() => {
         if (finished) return;
         title.classList.remove('hidden-card');
-      }, 2050));
-      timers.push(setTimeout(closeSplash, 3650));
+      }, 2100));
+      timers.push(setTimeout(() => {
+        if (finished) return;
+        title.classList.add('leaving-card');
+      }, 3650));
+      timers.push(setTimeout(closeSplash, 4100));
     }
 
     runIntroSplash();
+
+    function countryToGameLang(countryCode) {
+      const cc = String(countryCode || '').toUpperCase().trim();
+      if (!cc) return null;
+      const ES = new Set(['AR','ES','MX','CO','PE','CL','UY','PY','BO','EC','VE','CR','PA','GT','HN','SV','NI','DO','CU','PR','GQ']);
+      const PT = new Set(['BR','PT','AO','MZ','CV','GW','ST','TL']);
+      const FR = new Set(['FR','MC','BE','LU','HT','SN','CI','CM','ML','BF','NE','TG','BJ','GA','CG','CD','MG','RE','GP','MQ']);
+      if (ES.has(cc)) return 'es';
+      if (PT.has(cc)) return 'pt';
+      if (FR.has(cc)) return 'fr';
+      return 'en';
+    }
+
+    async function detectLanguageByIpIfUnset() {
+      if (hasSavedLang || userChoseLangManually) return;
+      const fetchCountry = async (url, extract) => {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 2800) : null;
+        try {
+          const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+          if (!res || !res.ok) return null;
+          const val = await extract(res);
+          return val ? String(val).trim() : null;
+        } catch (_) {
+          return null;
+        } finally {
+          if (tid) clearTimeout(tid);
+        }
+      };
+
+      const country =
+        (await fetchCountry('https://api.country.is/', async (r) => (await r.json()).country)) ||
+        (await fetchCountry('https://get.geojs.io/v1/ip/country.json', async (r) => (await r.json()).country));
+
+      if (!country || userChoseLangManually) return;
+      const mapped = countryToGameLang(country);
+      if (!mapped) return;
+      const idx = langs.findIndex((l) => l.code === mapped);
+      if (idx < 0) return;
+
+      langIdx = idx;
+      try {
+        if (!window.localStorage.getItem(LANG_STORAGE_KEY)) {
+          window.localStorage.setItem(LANG_STORAGE_KEY, mapped);
+        }
+      } catch (_) {}
+
+      if (game && game.targetLang !== mapped) {
+        game.setTargetLang(mapped);
+        lastManuscriptKey = '';
+        if (renderer) {
+          updatePoemBanner(game.getCurrentPoem(), mapped);
+          applyLanguageUi();
+          syncHud();
+        }
+      }
+    }
 
     function performFullRestart() {
       heritage.clear();
@@ -20744,6 +20820,7 @@ body {
     renderer.viewMode = 'filmation_cga';
     updatePoemBanner(game.getCurrentPoem(), game.targetLang);
     applyLanguageUi();
+    detectLanguageByIpIfUnset();
 
     // BIBLIOTECA modal
     function openHeritageModal() {
@@ -20788,6 +20865,7 @@ body {
     }
 
     btnLang.addEventListener('click', () => {
+      userChoseLangManually = true;
       langIdx = (langIdx + 1) % langs.length;
       const chosen = langs[langIdx];
       try { window.localStorage.setItem(LANG_STORAGE_KEY, chosen.code); } catch (_) {}
