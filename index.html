@@ -15344,10 +15344,28 @@ body {
       return { x: Math.max(12, edgeX - 2), y: 3 };
     }
 
+    _isCatExposedToWindowLightning(cat) {
+      if (!cat || cat.isAway) return false;
+      // Si está trepado a algún mueble (biblioteca, heladera, sillón, cama), dormido o refugiado, no se asusta
+      if (cat.perchObjId || cat.z > 0.2) return false;
+      if (cat.state === 'sleep_bed' || cat.state === 'hide') return false;
+      if (cat.state === 'watch_window') return true;
+      const win = this.apt.getObjectById('window');
+      const wx0 = this.apt.windowSpan ? this.apt.windowSpan.x0 : (win ? win.x : 6);
+      const wx1 = this.apt.windowSpan ? this.apt.windowSpan.x1 : (win ? win.x + win.w : 10);
+      const wyBase = win ? win.y : 0;
+      const wyFront = win ? win.y + win.h : 0.5;
+      // Solo lo sorprende el relámpago si está pasando o detenido justo frente al ventanal
+      const inFrontX = cat.x >= wx0 - 0.5 && cat.x <= wx1 + 0.5;
+      const inFrontY = cat.y >= wyBase && cat.y <= wyFront + 3.1;
+      return inFrontX && inFrontY;
+    }
+
     onThunderStrike() {
       const cat = this.cat;
       if (!cat || cat.isAway || this.weather !== 'storm') return;
       if (cat.startleTimer > 0.25 || cat.jump) return;
+      if (!this._isCatExposedToWindowLightning(cat)) return;
       cat.petTimer = 0;
       cat.resumeStateAfterPet = null;
       cat.leavingHome = false;
@@ -15372,7 +15390,7 @@ body {
 
       if (this.simTime - (cat._lastThunderLogT || -999) > 14.0) {
         cat._lastThunderLogT = this.simTime;
-        this._log('Sumi pegó un brinco con el trueno y corrió a refugiarse.', 'log-info');
+        this._log('Un relámpago frente a la ventana asustó a Sumi y corrió a refugiarse.', 'log-info');
       }
     }
 
