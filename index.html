@@ -55,6 +55,12 @@ html, body {
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
 }
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
 
 /* Intro Splash: construcción por píxeles estilo pixel-art centrada (Eklektikós -> TOMODASHI) */
 .intro-splash {
@@ -119,15 +125,16 @@ html, body {
     radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 65%, rgba(0, 0, 0, 0.42) 100%);
 }
 
-/* Single Unified Filmation Console Frame (borde naranja continuo) */
+/* Single Unified Filmation Console Frame (marco portátil centrado) */
 .gb-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-  width: 100%;
-  height: calc(100dvh - 12px);
-  max-width: 1220px;
-  margin: 6px auto;
+  width: min(calc(100vw - 24px), 440px);
+  max-width: 440px;
+  height: min(calc(100dvh - 20px), 840px);
+  max-height: 840px;
+  margin: auto;
   background: var(--bg-panel);
   border: 2px solid var(--orange);
   box-shadow: 0 0 0 1px #050710, 0 8px 28px rgba(0, 0, 0, 0.72);
@@ -544,7 +551,7 @@ html, body {
 
 .gb-dialog {
   width: 100%;
-  max-width: 600px;
+  max-width: 424px;
   max-height: 84dvh;
   background: var(--bg-panel);
   border: 2px solid var(--orange);
@@ -628,70 +635,74 @@ html, body {
   justify-content: flex-end;
 }
 
-/* Mobile Responsive (390x844 & narrow phones) */
-@media (max-width: 820px) {
+/* Formato portátil unificado (móvil nativo + escritorio limitado estilo consola de bolsillo) */
+.gb-vitals {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px 10px;
+  padding: 8px 10px;
+}
+.vital-cell { gap: 5px; }
+.vital-lbl { font-size: 9px; }
+.vital-track { height: 15px; min-width: 26px; }
+.vital-pct { font-size: 9.5px; min-width: 28px; }
+.gb-status-bar { padding: 5px 10px; gap: 8px; height: 30px; }
+.gb-inspector-text { font-size: 10.5px; }
+.gb-clock { font-size: 11px; }
+.gb-poetry { padding: 7px 10px 8px; gap: 5px; }
+.poetry-head { padding-bottom: 4px; gap: 5px 7px; height: 24px; align-items: center; }
+.poem-title { font-size: 10.5px; }
+.poem-author { font-size: 13px; }
+.poem-body { font-size: 15.5px; line-height: 1.35; height: 136px; }
+.ms-header { font-size: 10.5px; }
+.ms-orig { font-size: 13.5px; }
+.gb-footerbar {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px;
+  gap: 4px;
+}
+.gb-controls {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 3px;
+  min-width: 0;
+}
+.gb-brand {
+  justify-content: flex-end;
+  flex-shrink: 0;
+  gap: 3px;
+  padding-top: 0;
+  border-top: none;
+}
+.gb-tag { font-size: clamp(6.5px, 1.8vw, 8px); padding: 1px 3px; letter-spacing: 0.3px; }
+.gb-title { font-size: clamp(8.5px, 2.35vw, 11.5px); letter-spacing: 0.4px; }
+.gb-btn { font-size: clamp(6.6px, 1.82vw, 8.8px); padding: 3.5px 4px; letter-spacing: 0px; flex-shrink: 1; }
+
+/* Teléfonos en vertical (pantalla completa sin márgenes laterales) */
+@media (max-width: 600px) {
   .gb-shell {
     width: 100%;
     max-width: 100vw;
     height: 100dvh;
+    max-height: 100dvh;
     margin: 0;
     border-width: 2px;
   }
-  .gb-vitals {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px 10px;
-    padding: 8px 10px;
-  }
-  .vital-cell { gap: 5px; }
-  .vital-lbl { font-size: 9px; }
-  .vital-track { height: 15px; min-width: 26px; }
-  .vital-pct { font-size: 9.5px; min-width: 28px; }
-  .gb-status-bar { padding: 5px 10px; gap: 8px; height: 30px; }
-  .gb-inspector-text { font-size: 10.5px; }
-  .gb-clock { font-size: 11px; }
-  .gb-poetry { padding: 7px 10px 8px; gap: 5px; }
-  .poetry-head { padding-bottom: 4px; gap: 5px 7px; height: 24px; align-items: center; }
-  .poem-title { font-size: 10.5px; }
-  .poem-author { font-size: 13px; }
-  .poem-body { font-size: 15.5px; line-height: 1.35; height: 136px; }
-  .ms-header { font-size: 10.5px; }
-  .ms-orig { font-size: 13.5px; }
-  .gb-footerbar {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 6px;
-    gap: 4px;
-  }
-  .gb-controls {
-    flex: 1 1 auto;
-    justify-content: flex-start;
-    flex-wrap: nowrap;
-    gap: 3px;
-    min-width: 0;
-  }
-  .gb-brand {
-    justify-content: flex-end;
-    flex-shrink: 0;
-    gap: 3px;
-    padding-top: 0;
-    border-top: none;
-  }
-  .gb-tag { font-size: clamp(6.5px, 1.8vw, 8px); padding: 1px 3px; letter-spacing: 0.3px; }
-  .gb-title { font-size: clamp(8.5px, 2.35vw, 11.5px); letter-spacing: 0.4px; }
-  .gb-btn { font-size: clamp(6.6px, 1.82vw, 8.8px); padding: 3.5px 4px; letter-spacing: 0px; flex-shrink: 1; }
 }
 
-/* Mobile Landscape (teléfonos acostados ~667x375 / ~844x390 / APK Android) */
+/* Ventanas web muy bajas (~500px alto): conserva proporción vertical compacta */
 @media (max-height: 520px) {
   .gb-shell {
     height: 100dvh;
-    margin: 0;
+    max-height: 100dvh;
+    margin: 0 auto;
     border-width: 1px;
   }
   .gb-vitals {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px 8px;
     padding: 4px 8px;
   }
@@ -711,8 +722,8 @@ html, body {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 3px 8px;
-    gap: 5px;
+    padding: 3px 6px;
+    gap: 4px;
   }
   .gb-brand {
     justify-content: flex-end;
@@ -720,9 +731,9 @@ html, body {
     border-top: none;
   }
   .gb-controls { justify-content: flex-start; }
-  .gb-title { font-size: 11px; letter-spacing: 1.5px; }
-  .gb-tag { font-size: 9px; padding: 1px 5px; }
-  .gb-btn { font-size: 8.5px; padding: 2px 6px; }
+  .gb-title { font-size: 10px; letter-spacing: 0.6px; }
+  .gb-tag { font-size: 7.5px; padding: 1px 4px; }
+  .gb-btn { font-size: 8px; padding: 2px 5px; }
 }
 
 
@@ -747,12 +758,26 @@ body {
   padding-right: env(safe-area-inset-right, 0px);
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 .gb-shell {
+  width: 100%;
+  max-width: 100vw;
   height: calc(100% - 8px) !important;
   flex: 1 1 auto;
   min-height: 0;
   margin: 4px auto !important;
+}
+@media (min-width: 601px) {
+  .gb-shell {
+    width: min(calc(100vw - 24px), 440px) !important;
+    max-width: 440px !important;
+    height: min(calc(100dvh - 20px), 840px) !important;
+    max-height: 840px !important;
+    flex: 0 1 auto !important;
+    margin: auto !important;
+  }
 }
 
 </style>
