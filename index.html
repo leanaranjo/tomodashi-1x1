@@ -15835,10 +15835,18 @@ body {
             this._log('Sumi salió por la cocina a pasear afuera.', 'log-info');
             return;
           }
-          if (cat.leavingHome && !isRaining) {
-            cat.steppingOut = true;
-            cat.path = [{ x: this.apt.w + 0.08, y: cat.y }];
-            cat.state = 'walk';
+          if (cat.leavingHome) {
+            if (!isRaining) {
+              cat.steppingOut = true;
+              cat.pendingState = null;
+              cat.path = [{ x: this.apt.w + 0.08, y: cat.y }];
+              cat.state = 'walk';
+              return;
+            }
+            cat.leavingHome = false;
+            cat.pendingState = null;
+            cat.state = 'sit';
+            cat.nextDecisionT = this.simTime + 2.0;
             return;
           }
           cat.leavingHome = false;
@@ -15854,7 +15862,8 @@ body {
             cat.crouchTimer = 0.36;
             return;
           }
-          cat.state = cat.pendingState || 'sit';
+          const arrived = cat.pendingState || 'sit';
+          cat.state = arrived === 'walk' ? 'sit' : arrived;
           cat.pendingState = null;
           if (cat.state === 'watch_window') {
             cat.dirX = 0; cat.dirY = -1;
@@ -15869,6 +15878,11 @@ body {
           }
         }
         return;
+      }
+
+      // Sin ruta activa, Sumi jamás debe quedar animando 'walk' en el lugar
+      if (cat.state === 'walk') {
+        cat.state = 'sit';
       }
 
       // Colisión orgánica cuando está quieta en el suelo y el poeta camina cerca (sin empujarla si va a acariciarla)
@@ -15915,7 +15929,15 @@ body {
             cat.crouchTimer = 0.34;
             cat.state = 'crouch';
           } else {
-            cat.state = arriveState;
+            if (cat.leavingHome && !isRaining) {
+              cat.steppingOut = true;
+              cat.pendingState = null;
+              cat.path = [{ x: this.apt.w + 0.08, y: cat.y }];
+              cat.state = 'walk';
+              return true;
+            }
+            cat.leavingHome = false;
+            cat.state = arriveState === 'walk' ? 'sit' : arriveState;
             if (arriveState === 'watch_window') {
               cat.dirX = 0; cat.dirY = -1; cat.facingRight = true;
               cat.rainWatchUntilT = this.simTime + 18 + Math.random() * 14;
@@ -16043,11 +16065,11 @@ body {
             }
           }
 
-          if (!avoidingWindow && r >= 0.92 && this.simTime > 45) {
+          if (!isRaining && r >= 0.92 && this.simTime > 45) {
             const ex = this._getKitchenThresholdTile();
             cat.leavingHome = true;
             cat.sitTimer = 0;
-            sendCatTo(ex.x, ex.y, 'walk');
+            sendCatTo(ex.x, ex.y, 'sit');
             cat.nextDecisionT = this.simTime + 18 + Math.random() * 12;
             return;
           }
@@ -16092,10 +16114,10 @@ body {
         } else if ((!isWarmSun && r < 0.44) || (isWarmSun && r < 0.76)) {
           sendCatToPerch('sofa');
           cat.nextDecisionT = this.simTime + 18 + Math.random() * 14;
-        } else if (r < 0.88 && this.simTime > 35) {
+        } else if (!isRaining && r < 0.88 && this.simTime > 35) {
           const ex = this._getKitchenThresholdTile();
           cat.leavingHome = true;
-          sendCatTo(ex.x, ex.y, 'walk');
+          sendCatTo(ex.x, ex.y, 'sit');
           cat.nextDecisionT = this.simTime + 16 + Math.random() * 12;
         } else {
           const rug = this.apt.getObjectById('rug');
