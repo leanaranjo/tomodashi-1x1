@@ -12019,7 +12019,7 @@ body {
       },
       alerts: {
         criticalHealth: '⚠ SALUD CRÍTICA — ATENDÉ SUS NECESIDADES URGENTE',
-        darkRoom: '☾ ESTÁ OSCURO — ENCENDÉ UNA LÁMPARA PARA QUE PUEDA VER',
+        darkRoom: '☾ ESCRITORIO A OSCURAS — ENCENDÉ LA LÁMPARA PARA ESCRIBIR',
         hungry: '⚠ TIENE MUCHA HAMBRE — LLEVÁLO A LA HELADERA',
         thirsty: '⚠ TIENE MUCHA SED — LLEVÁLO A LA MESADA',
         sleepy: '⚠ SE CAE DE SUEÑO — LLEVÁLO A LA CAMA',
@@ -12048,7 +12048,7 @@ body {
         books: 'Tomos de Bashō, Baudelaire, Rilke, Storni, Leopardi...',
         wakeUp: 'Desperté lúcido... la página en blanco me espera.',
         poemDone: 'Dejo reposar la tinta... toca el escritorio si quieres otro poema ya.',
-        critDark: 'Está demasiado oscuro... necesito una lámpara encendida.',
+        critDark: 'Está demasiado oscuro para escribir... necesito una lámpara encendida.',
         critLucidity: 'La cabeza me da vueltas... pero mi mano no puede soltar la tecla.',
         critThirst: 'Tengo la garganta seca... necesito agua.',
         critHunger: 'Me tiemblan las manos de hambre...',
@@ -12238,7 +12238,7 @@ body {
       },
       alerts: {
         criticalHealth: '⚠ CRITICAL HEALTH — ATTEND HIS NEEDS NOW',
-        darkRoom: '☾ IT IS DARK — TURN ON A LAMP SO HE CAN SEE',
+        darkRoom: '☾ DESK IS DARK — TURN ON THE LAMP TO WRITE',
         hungry: '⚠ VERY HUNGRY — TAKE HIM TO THE FRIDGE',
         thirsty: '⚠ VERY THIRSTY — TAKE HIM TO THE KITCHEN SINK',
         sleepy: '⚠ EXHAUSTED — TAKE HIM TO BED',
@@ -12267,7 +12267,7 @@ body {
         books: 'Volumes of Bashō, Baudelaire, Rilke, Storni, Leopardi...',
         wakeUp: 'Woke up lucid... the blank page awaits me.',
         poemDone: 'Letting the ink dry... tap the desk to write another right away.',
-        critDark: 'Too dark in here... I need a lamp on.',
+        critDark: 'Too dark to write here... I need a lamp on.',
         critLucidity: 'My head spins... yet my hand cannot leave the keys.',
         critThirst: 'My throat is dry... I need water.',
         critHunger: 'My hands are trembling with hunger...',
@@ -12457,7 +12457,7 @@ body {
       },
       alerts: {
         criticalHealth: '⚠ SANTÉ CRITIQUE — OCCUPEZ-VOUS DE LUI VITE',
-        darkRoom: '☾ IL FAIT SOMBRE — ALLUMEZ UNE LAMPE POUR QU’IL VOIE',
+        darkRoom: '☾ BUREAU SOMBRE — ALLUMEZ LA LAMPE POUR ÉCRIRE',
         hungry: '⚠ IL A TRÈS FAIM — EMMENEZ-LE AU FRIGO',
         thirsty: '⚠ IL A TRÈS SOIF — EMMENEZ-LE À L’ÉVIER',
         sleepy: '⚠ ÉPUISÉ DE SOMMEIL — EMMENEZ-LE AU LIT',
@@ -12486,7 +12486,7 @@ body {
         books: 'Tomes de Bashō, Baudelaire, Rilke, Storni, Leopardi...',
         wakeUp: 'Réveillé lucide... la page blanche m’attend.',
         poemDone: 'Je laisse sécher l’encre... touchez le bureau pour un autre poème.',
-        critDark: 'Il fait trop sombre... il me faut une lampe allumée.',
+        critDark: 'Il fait trop sombre pour écrire... il me faut une lampe allumée.',
         critLucidity: 'La tête me tourne... mais ma main ne peut quitter les touches.',
         critThirst: 'J’ai la gorge sèche... il me faut de l’eau.',
         critHunger: 'Mes mains tremblent de faim...',
@@ -12676,7 +12676,7 @@ body {
       },
       alerts: {
         criticalHealth: '⚠ SAÚDE CRÍTICA — ATENDA SUAS NECESSIDADES URGENTE',
-        darkRoom: '☾ ESTÁ ESCURO — ACENDA UMA LÂMPADA PARA ELE ENXERGAR',
+        darkRoom: '☾ ESCRIVANINHA ESCURA — ACENDA A LÂMPADA PARA ESCREVER',
         hungry: '⚠ COM MUITA FOME — LEVE-O À GELADEIRA',
         thirsty: '⚠ COM MUITA SEDE — LEVE-O À PIA',
         sleepy: '⚠ CAINDO DE SONO — LEVE-O PARA A CAMA',
@@ -12705,7 +12705,7 @@ body {
         books: 'Volumes de Bashō, Baudelaire, Rilke, Storni, Leopardi...',
         wakeUp: 'Acordei lúcido... a página em branco me espera.',
         poemDone: 'Deixo a tinta secar... toque a escrivaninha para escrever outro.',
-        critDark: 'Está escuro demais... preciso de uma lâmpada acesa.',
+        critDark: 'Está escuro demais para escrever... preciso de uma lâmpada acesa.',
         critLucidity: 'A cabeça gira... mas minha mão não consegue largar as teclas.',
         critThirst: 'Estou com a garganta seca... preciso de água.',
         critHunger: 'Minhas mãos tremem de fome...',
@@ -15126,8 +15126,7 @@ body {
       }
       this.computeMoodProfile();
 
-      const lightHere = this.apt.evaluateLightAt(this.x, this.y, this.hour, this.simTime);
-      const isDarkHere = lightHere.intensity < 0.34;
+      const isDeskDark = this.isDeskDark();
 
       // Pathfinding BFS con colisión física real frente a Sumi en el suelo
       if (this.state === 'walking' && this.path.length > 0) {
@@ -15230,7 +15229,7 @@ body {
           this.lineBreathTimer = Math.max(0, this.lineBreathTimer - dt);
           this.typingRate = 0;
         } else {
-          const darkPenalty = isDarkHere ? 0.58 : 1.0;
+          const darkPenalty = isDeskDark ? 0.58 : 1.0;
           const lucidezFactor = clamp(0.18 + Math.pow(this.vitals.lucidez / 100, 1.25) * 0.88, 0.18, 1.06);
           const lowestNeed = Math.min(this.vitals.salud, this.vitals.sueno + 12, this.vitals.sed + 15);
           const vitalFactor = clamp(0.34 + 0.66 * (lowestNeed / 100), 0.34, 1.0);
@@ -15253,8 +15252,9 @@ body {
 
       // Desgaste realista 1:1 (~3,5 a 4 días reales sin atención antes de morir por deshidratación)
       const isWriting = this.state === 'writing';
+      const isDarkForWriting = isDeskDark && isWriting;
       const sleepFactor = this.state === 'sleeping' ? 0.35 : (isWriting ? 1.15 : 1.0);
-      const darkStrain = isDarkHere && isWriting ? 1.28 : (isWriting ? 1.15 : 1.0);
+      const darkStrain = isDarkForWriting ? 1.28 : (isWriting ? 1.15 : 1.0);
 
       this.vitals.hambre = clamp(this.vitals.hambre - gameHoursDelta * 0.95 * sleepFactor, 0, 100);
       this.vitals.sed    = clamp(this.vitals.sed    - gameHoursDelta * 1.25 * sleepFactor, 0, 100);
@@ -15269,11 +15269,11 @@ body {
         if (this.vitals.sed < 55)    lucidezDelta -= (55 - this.vitals.sed) * 0.06;
         if (this.vitals.hambre < 50) lucidezDelta -= (50 - this.vitals.hambre) * 0.05;
         if (this.vitals.bano < 35)   lucidezDelta -= (35 - this.vitals.bano) * 0.04;
-        if (isDarkHere && isWriting) lucidezDelta -= 3.0;
+        if (isDarkForWriting) lucidezDelta -= 3.0;
 
         if (
           this.vitals.hambre > 55 && this.vitals.sed > 55 &&
-          this.vitals.sueno > 50 && this.vitals.bano > 40 && !isDarkHere &&
+          this.vitals.sueno > 50 && this.vitals.bano > 40 &&
           !isWriting
         ) {
           lucidezDelta += 3.2;
@@ -15295,7 +15295,7 @@ body {
       }
 
       if (this.simTime - this._lastCritThoughtTs > 11.0 && !this.thought) {
-        if (isDarkHere && this.state === 'writing') {
+        if (isDarkForWriting) {
           this.sayKey('critDark', null, 4.0);
           this._lastCritThoughtTs = this.simTime;
         } else if (this.vitals.lucidez < 15 && this.state === 'writing') {
@@ -15342,6 +15342,13 @@ body {
         if (this.apt.isWalkable(cx, cy)) return { x: cx, y: cy };
       }
       return { x: Math.max(12, edgeX - 2), y: 3 };
+    }
+
+    isDeskDark() {
+      const desk = this.apt.getObjectById('desk');
+      const tx = desk ? desk.standX : this.x;
+      const ty = desk ? desk.standY : this.y;
+      return this.apt.evaluateLightAt(tx, ty, this.hour, this.simTime).intensity < 0.34;
     }
 
     _isCatExposedToWindowLightning(cat) {
@@ -21344,7 +21351,7 @@ body {
         return t.states.idle;
       };
 
-      const lightHere = apartment.evaluateLightAt(game.x, game.y, game.hour, game.simTime);
+      const isDeskDarkWriting = game.state === 'writing' && (typeof game.isDeskDark === 'function' ? game.isDeskDark() : false);
       const v = game.vitals;
 
       actionPromptEl.classList.remove('highlight', 'alert');
@@ -21355,7 +21362,7 @@ body {
       } else if (game.alive && v.salud <= 25) {
         actionPromptEl.textContent = t.alerts.criticalHealth;
         actionPromptEl.classList.add('alert');
-      } else if (game.alive && game.state !== 'sleeping' && lightHere.intensity < 0.34) {
+      } else if (game.alive && isDeskDarkWriting) {
         actionPromptEl.textContent = t.alerts.darkRoom;
         actionPromptEl.classList.add('highlight');
       } else if (game.alive && v.hambre <= 22) {
