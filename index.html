@@ -12002,6 +12002,8 @@ body {
       plantSuffix: 'UN POCO DE VERDE EN EL CUARTO',
       states: {
         writing: 'ESCRIBIENDO EN LA MÁQUINA...',
+        extract_sheet: 'EXTRAYENDO LA HOJA ESCRITA...',
+        archiving: 'ARCHIVANDO POEMA EN LA BIBLIOTECA...',
         restingPoem: 'REPOSANDO VERSOS · TOCÁ EL ESCRITORIO PARA SEGUIR',
         sofa: 'DESCANSANDO EN EL SILLÓN...',
         walking: 'CAMINANDO POR EL DEPARTAMENTO...',
@@ -12221,6 +12223,8 @@ body {
       plantSuffix: 'A TOUCH OF GREEN IN THE ROOM',
       states: {
         writing: 'TYPING AT THE DESK...',
+        extract_sheet: 'PULLING THE FINISHED SHEET...',
+        archiving: 'FILING POEM INTO THE BOOKCASE...',
         restingPoem: 'MUSING BETWEEN POEMS · TAP DESK TO CONTINUE',
         sofa: 'RESTING ON THE SOFA...',
         walking: 'WALKING AROUND THE APARTMENT...',
@@ -12440,6 +12444,8 @@ body {
       plantSuffix: 'UN PEU DE VERDURE DANS LA PIÈCE',
       states: {
         writing: 'ÉCRIT À LA MACHINE...',
+        extract_sheet: 'RETIRE LA FEUILLE ÉCRITE...',
+        archiving: 'CLASSE LE POÈME DANS LA BIBLIOTHÈQUE...',
         restingPoem: 'EN CONTEMPLATION · TOUCHEZ LE BUREAU POUR CONTINUER',
         sofa: 'SE REPOSE SUR LE CANAPÉ...',
         walking: 'MARCHE DANS L’APPARTEMENT...',
@@ -12659,6 +12665,8 @@ body {
       plantSuffix: 'UM POUCO DE VERDE NO QUARTO',
       states: {
         writing: 'ESCREVENDO NA MÁQUINA...',
+        extract_sheet: 'RETIRANDO A FOLHA ESCRITA...',
+        archiving: 'ARQUIVANDO POEMA NA ESTANTE...',
         restingPoem: 'CONTEMPLANDO VERSOS · TOQUE A ESCRIVANINHA PARA SEGUIR',
         sofa: 'DESCANSANDO NO SOFÁ...',
         walking: 'CAMINHANDO PELO APARTAMENTO...',
@@ -14349,6 +14357,12 @@ body {
       this.typingRate = 0;
       this.lastKeystrokeT = -10;
       this.keystrokeHand = 1;
+      this.holdingSheet = false;
+      this.pendingNewPoemHeader = false;
+      this.nextSleepClockHour = this._rollNextSleepHour();
+      this.autoSleepUnlockSimT = 0;
+      this.sleepDurationGoalSec = 0;
+      this._autoSleepTriggered = false;
 
       const isNightInit = this.hour < 6.5 || this.hour >= 19.0;
       this.apt.objects.forEach((o) => {
@@ -14427,6 +14441,17 @@ body {
 
       this._log('Reloj sincronizado en escala 1:1. Ánimo ligado a hora y clima exterior.', 'log-poet');
       this._log('Click en muebles/piso o WASD + [E] · [L] Lámpara · [GUARDAR].', 'log-info');
+    }
+
+    _rollNextSleepHour() {
+      // Ventana nocturna variable entre 22:30 y 03:30 para no acostarse siempre a la misma hora
+      return 22.5 + Math.random() * 5.0;
+    }
+
+    _isInSleepWindow(hour24) {
+      const target = ((Number(this.nextSleepClockHour || 23.5) % 24) + 24) % 24;
+      const diff = ((hour24 - target) % 24 + 24) % 24;
+      return diff >= 0 && diff < 2.2;
     }
 
     _rollWeather() {
@@ -14786,6 +14811,14 @@ body {
         }
       }
 
+      if (targetObj && targetObj.type !== 'decor') {
+        this.holdingSheet = false;
+      }
+      if (this.state === 'sleeping' && (!targetObj || targetObj.type !== 'bed')) {
+        // Si el usuario lo despierta manualmente, esperar al menos 30 min antes de volver solo a dormir
+        this.autoSleepUnlockSimT = Math.max(this.autoSleepUnlockSimT || 0, this.simTime + 1800);
+      }
+
       if (targetObj && Math.hypot(this.x - destX, this.y - destY) < 0.45) {
         this.path = [];
         this.pendingActionObj = null;
@@ -14896,7 +14929,11 @@ body {
       this.path = [];
       this.pendingActionObj = null;
       this.activeObj = null;
+      this.holdingSheet = false;
       if (this.state === 'sleeping' || this.state === 'writing' || this.state === 'acting') {
+        if (this.state === 'sleeping') {
+          this.autoSleepUnlockSimT = Math.max(this.autoSleepUnlockSimT || 0, this.simTime + 1800);
+        }
         this.state = 'idle';
       }
       const len = Math.hypot(dx, dy);
@@ -14947,17 +14984,26 @@ body {
       if (obj.type === 'desk') {
         this.x = obj.standX;
         this.y = obj.standY;
+        this.holdingSheet = false;
         this.state = 'writing';
         this.actionKey = 'writing';
+        if (this.pendingNewPoemHeader) {
+          this.pendingNewPoemHeader = false;
+          this._startPoemHeader();
+        }
         this.sayKey('desk', null, 2.4);
         this._log('Se sienta a traducir y copiar versos.', 'log-poet');
         return;
       }
 
       if (obj.type === 'bed') {
+        this.holdingSheet = false;
         this.state = 'sleeping';
         this.actionKey = 'sleeping';
         this.bedRestTimer = 0;
+        const isFullSleep = this._autoSleepTriggered || this.vitals.sueno <= 60 || this._isInSleepWindow(this.hour);
+        this._autoSleepTriggered = false;
+        this.sleepDurationGoalSec = isFullSleep ? 8 * 3600 : 9.0;
         const rested = this.vitals.sueno >= 95;
         this.sayKey(rested ? 'bedRested' : 'bedTired', null, 3.2);
         this._log('Se recuesta en la cama (+SUEÑO, +LUCIDEZ).', 'log-good');
@@ -15094,13 +15140,23 @@ body {
 
       if (obj.type === 'decor') {
         this.state = 'acting';
-        this.actionTimer = 1.6;
-        this.actionLabel = 'LEYENDO';
-        this.actionKey = 'reading';
-        this.vitals.lucidez = clamp(this.vitals.lucidez + 16, 0, 100);
-        this.sayKey('books', null, 3.2);
-        this._log('Consultó la biblioteca mundial (+LUCIDEZ).', 'log-poet');
-        if (this.cb.onActionSound) this.cb.onActionSound('book');
+        if (this.holdingSheet) {
+          this.holdingSheet = false;
+          const fatigue = Math.max(1 - this.vitals.lucidez / 100, 1 - this.vitals.sueno / 100);
+          this.actionTimer = 2.6 + fatigue * 4.5;
+          this.actionLabel = 'ARCHIVANDO';
+          this.actionKey = 'archiving';
+          this._log('Archivó el poema en una sección de la biblioteca.', 'log-poet');
+          if (this.cb.onActionSound) this.cb.onActionSound('book');
+        } else {
+          this.actionTimer = 1.6;
+          this.actionLabel = 'LEYENDO';
+          this.actionKey = 'reading';
+          this.vitals.lucidez = clamp(this.vitals.lucidez + 16, 0, 100);
+          this.sayKey('books', null, 3.2);
+          this._log('Consultó la biblioteca mundial (+LUCIDEZ).', 'log-poet');
+          if (this.cb.onActionSound) this.cb.onActionSound('book');
+        }
       }
     }
 
@@ -15201,22 +15257,65 @@ body {
 
       if (this.state === 'acting') {
         this.actionTimer -= dt;
-        if (this.actionTimer <= 0) { this.state = 'idle'; this.actionLabel = ''; this.actionKey = ''; }
+        if (this.actionTimer <= 0) {
+          const finishedAction = this.actionKey;
+          this.actionLabel = '';
+          this.actionKey = '';
+          if (finishedAction === 'extract_sheet') {
+            const shelf = this.apt.getObjectById('bookshelf');
+            if (shelf) {
+              this.commandWalkTo(shelf.standX, shelf.standY, shelf);
+            } else {
+              this.holdingSheet = false;
+              this.state = 'idle';
+            }
+          } else if (finishedAction === 'archiving') {
+            this.state = 'idle';
+            this.idleSeconds = Math.max(0, IDLE_RETURN_SECONDS - 2.2);
+          } else {
+            this.state = 'idle';
+          }
+        }
       }
 
       if (this.state === 'sleeping') {
         this.bedRestTimer = (this.bedRestTimer || 0) + dt;
-        this.vitals.sueno = clamp(this.vitals.sueno + gameHoursDelta * 18.0, 0, 100);
-        this.vitals.lucidez = clamp(this.vitals.lucidez + gameHoursDelta * 14.0, 0, 100);
-        if (this.vitals.hambre > 15 && this.vitals.sed > 15) {
-          this.vitals.salud = clamp(this.vitals.salud + gameHoursDelta * 4.0, 0, 100);
+        this.vitals.sueno = clamp(this.vitals.sueno + gameHoursDelta * 12.5, 0, 100);
+        // Al dormir recupera lucidez solo si no está deshidratado ni hambriento por descuido
+        if (this.vitals.hambre > 40 && this.vitals.sed > 45) {
+          this.vitals.lucidez = clamp(this.vitals.lucidez + gameHoursDelta * 6.5, 0, 100);
         }
-        // Permanecer descansando al menos ~9s en la cama aunque no tenga sueño
-        if (this.vitals.sueno >= 99.5 && this.bedRestTimer >= 9.0) {
+        if (this.vitals.hambre > 15 && this.vitals.sed > 15) {
+          this.vitals.salud = clamp(this.vitals.salud + gameHoursDelta * 3.5, 0, 100);
+        }
+        const goalSec = this.sleepDurationGoalSec || 9.0;
+        if (this.bedRestTimer >= goalSec && this.vitals.sueno >= 99.5) {
+          this.sleepDurationGoalSec = 0;
+          this.nextSleepClockHour = this._rollNextSleepHour();
+          this.autoSleepUnlockSimT = this.simTime + 12 * 3600;
           this.sayKey('wakeUp', null, 3.2);
-          this._log('Se despertó descansado (+SUEÑO y +LUCIDEZ).', 'log-good');
+          this._log('Se despertó tras descansar 8 horas (+SUEÑO y +LUCIDEZ).', 'log-good');
           this.state = 'idle';
           this.idleSeconds = IDLE_RETURN_SECONDS - 2.0;
+        }
+      }
+
+      // Sueño diario autónomo de 8 horas (horario nocturno variable día a día o agotamiento severo)
+      const walkingToBed = this.state === 'walking' && this.pendingActionObj && this.pendingActionObj.type === 'bed';
+      if (
+        this.state !== 'sleeping' &&
+        !walkingToBed &&
+        !this.holdingSheet &&
+        this.state !== 'acting' &&
+        this.simTime >= (this.autoSleepUnlockSimT || 0)
+      ) {
+        if (this._isInSleepWindow(this.hour) || this.vitals.sueno <= 10) {
+          const bed = this.apt.getObjectById('bed');
+          if (bed) {
+            this._autoSleepTriggered = true;
+            this.commandWalkTo(bed.standX, bed.standY, bed);
+            this._log('Le llegó el sueño y se dirige a dormir sus 8 horas.', 'log-info');
+          }
         }
       }
 
@@ -15237,25 +15336,28 @@ body {
         }
       }
 
-      // Escritura compulsiva continua en 1:1 (nunca se detiene; velocidad y respiración entre versos reflejan su estado)
+      // Escritura en 1:1 gobernada por lucidez, sueño y disponibilidad lumínica (si se agota o pierde lucidez, bloquea versos)
       if (this.state === 'writing') {
         this.actionKey = 'writing';
-        if (this.lineBreathTimer > 0) {
+        if (this.vitals.lucidez < 14 || this.vitals.sueno < 10) {
+          this.typingRate = 0;
+        } else if (this.lineBreathTimer > 0) {
           this.lineBreathTimer = Math.max(0, this.lineBreathTimer - dt);
           this.typingRate = 0;
         } else {
-          const darkPenalty = isDeskDark ? 0.58 : 1.0;
-          const lucidezFactor = clamp(0.18 + Math.pow(this.vitals.lucidez / 100, 1.25) * 0.88, 0.18, 1.06);
-          const lowestNeed = Math.min(this.vitals.salud, this.vitals.sueno + 12, this.vitals.sed + 15);
-          const vitalFactor = clamp(0.34 + 0.66 * (lowestNeed / 100), 0.34, 1.0);
+          const darkPenalty = isDeskDark ? 0.42 : 1.0;
+          const lucidezFactor = clamp(0.14 + Math.pow(this.vitals.lucidez / 100, 1.45) * 0.92, 0.14, 1.06);
+          const sleepPerfFactor = clamp(0.26 + Math.pow(this.vitals.sueno / 100, 1.15) * 0.78, 0.26, 1.04);
+          const lowestNeed = Math.min(this.vitals.salud, this.vitals.sed + 15);
+          const vitalFactor = clamp(0.36 + 0.64 * (lowestNeed / 100), 0.36, 1.0);
           const pulse = this._catchUpMute ? 1.0 : (0.88 + 0.12 * Math.sin(this.simTime * 1.15));
-          const charsPerSec = 5.2 * darkPenalty * lucidezFactor * vitalFactor * pulse;
+          const charsPerSec = 5.2 * darkPenalty * lucidezFactor * sleepPerfFactor * vitalFactor * pulse;
           this.typingRate = charsPerSec;
           this.typeAccum += dt * charsPerSec;
           while (this.typeAccum >= 1.0) {
             this.typeAccum -= 1.0;
             this._typeNextChar();
-            if (this.lineBreathTimer > 0) {
+            if (this.state !== 'writing' || this.lineBreathTimer > 0) {
               this.typeAccum = 0;
               break;
             }
@@ -15265,26 +15367,26 @@ body {
         this.typingRate = 0;
       }
 
-      // Desgaste realista diario 1:1 (actividad visible tras pocos minutos; ~1 a 1,5 días de abandono total antes de morir)
+      // Desgaste realista 1:1 (~3,5 a 4 días de abandono total hasta morir; barras diarias vivas en pocos minutos)
       const isWriting = this.state === 'writing';
       const isDarkForWriting = isDeskDark && isWriting;
-      const sleepFactor = this.state === 'sleeping' ? 0.32 : (isWriting ? 1.22 : 1.0);
-      const darkStrain = isDarkForWriting ? 1.32 : (isWriting ? 1.15 : 1.0);
+      const sleepFactor = this.state === 'sleeping' ? 0.30 : (isWriting ? 1.25 : 1.0);
+      const darkStrain = isDarkForWriting ? 1.45 : (isWriting ? 1.15 : 1.0);
 
-      this.vitals.hambre = clamp(this.vitals.hambre - gameHoursDelta * 6.4 * sleepFactor, 0, 100);
-      this.vitals.sed    = clamp(this.vitals.sed    - gameHoursDelta * 8.4 * sleepFactor, 0, 100);
+      this.vitals.hambre = clamp(this.vitals.hambre - gameHoursDelta * 1.85 * sleepFactor, 0, 100);
+      this.vitals.sed    = clamp(this.vitals.sed    - gameHoursDelta * 2.35 * sleepFactor, 0, 100);
       if (this.state !== 'sleeping') {
-        this.vitals.sueno = clamp(this.vitals.sueno - gameHoursDelta * 6.2 * darkStrain, 0, 100);
+        this.vitals.sueno = clamp(this.vitals.sueno - gameHoursDelta * 5.8 * darkStrain, 0, 100);
       }
-      this.vitals.bano   = clamp(this.vitals.bano   - gameHoursDelta * 7.4 * sleepFactor, 0, 100);
+      this.vitals.bano   = clamp(this.vitals.bano   - gameHoursDelta * 2.05 * sleepFactor, 0, 100);
 
       if (this.state !== 'sleeping') {
-        let lucidezDelta = isWriting ? -9.5 : -2.2;
-        if (this.vitals.sueno < 55)  lucidezDelta -= (55 - this.vitals.sueno) * 0.08;
-        if (this.vitals.sed < 55)    lucidezDelta -= (55 - this.vitals.sed) * 0.08;
-        if (this.vitals.hambre < 50) lucidezDelta -= (50 - this.vitals.hambre) * 0.07;
+        let lucidezDelta = isWriting ? -28.0 : -1.5;
+        if (this.vitals.sueno < 55)  lucidezDelta -= (55 - this.vitals.sueno) * 0.10;
+        if (this.vitals.sed < 55)    lucidezDelta -= (55 - this.vitals.sed) * 0.10;
+        if (this.vitals.hambre < 50) lucidezDelta -= (50 - this.vitals.hambre) * 0.08;
         if (this.vitals.bano < 35)   lucidezDelta -= (35 - this.vitals.bano) * 0.06;
-        if (isDarkForWriting) lucidezDelta -= 5.5;
+        if (isDarkForWriting) lucidezDelta -= 9.5;
 
         if (
           this.vitals.hambre > 55 && this.vitals.sed > 55 &&
@@ -15298,15 +15400,15 @@ body {
 
       let healthDrain = 0;
       let primaryCauseKey = '';
-      if (this.vitals.sed <= 0.1)    { healthDrain += 2.2; primaryCauseKey = 'dehydration'; }
-      if (this.vitals.hambre <= 0.1) { healthDrain += 1.5; primaryCauseKey = primaryCauseKey || 'starvation'; }
-      if (this.vitals.sueno <= 0.1)  { healthDrain += 1.4; primaryCauseKey = primaryCauseKey || 'exhaustion'; }
-      if (this.vitals.bano <= 0.1)   { healthDrain += 1.0; primaryCauseKey = primaryCauseKey || 'collapse'; }
+      if (this.vitals.sed <= 0.1)    { healthDrain += 1.35; primaryCauseKey = 'dehydration'; }
+      if (this.vitals.hambre <= 0.1) { healthDrain += 1.05; primaryCauseKey = primaryCauseKey || 'starvation'; }
+      if (this.vitals.bano <= 0.1)   { healthDrain += 0.75; primaryCauseKey = primaryCauseKey || 'collapse'; }
+      if (this.vitals.sueno <= 0.1)  { healthDrain += 0.65; primaryCauseKey = primaryCauseKey || 'exhaustion'; }
 
       if (healthDrain > 0) {
         this.vitals.salud = clamp(this.vitals.salud - gameHoursDelta * healthDrain, 0, 100);
       } else if (this.vitals.hambre > 35 && this.vitals.sed > 35 && this.vitals.sueno > 30 && this.vitals.bano > 25) {
-        this.vitals.salud = clamp(this.vitals.salud + gameHoursDelta * 4.0, 0, 100);
+        this.vitals.salud = clamp(this.vitals.salud + gameHoursDelta * 3.5, 0, 100);
       }
 
       if (this.simTime - this._lastCritThoughtTs > 11.0 && !this.thought) {
@@ -16194,7 +16296,10 @@ body {
         this.verseIndex++;
         this.charIndex = 0;
 
-        const strainScale = 1.0 + Math.pow(1.0 - clamp(this.vitals.lucidez / 100, 0, 1), 1.5) * 4.0;
+        const mentalDrain = 1.0 - clamp(this.vitals.lucidez / 100, 0, 1);
+        const sleepDrain = 1.0 - clamp(this.vitals.sueno / 100, 0, 1);
+        const darkSlow = this.isDeskDark() ? 1.55 : 1.0;
+        const strainScale = (1.0 + Math.pow(mentalDrain, 1.5) * 3.8 + Math.pow(sleepDrain, 1.4) * 2.4) * darkSlow;
         if (this.verseIndex >= poem.verses.length) {
           if (!this._sessionPlayedIds) this._sessionPlayedIds = new Set();
           this._sessionPlayedIds.add(poem.id);
@@ -16210,8 +16315,15 @@ body {
           const nextTitle = nextPoem ? (nextPoem.title[this.targetLang] || nextPoem.title.orig) : '';
           this._log(`✦ Completó "${titleTrans}" · Ánimo [${this.currentMoodKey}] → "${nextTitle}".`, 'log-poet');
 
-          this._startPoemHeader();
-          this.lineBreathTimer = 4.5 * strainScale;
+          // Al terminar cada poema: gasto mental creativo + extrae la hoja y camina a archivarla en la biblioteca
+          this.vitals.lucidez = clamp(this.vitals.lucidez - 1.2, 0, 100);
+          this.pendingNewPoemHeader = true;
+          this.holdingSheet = true;
+          this.state = 'acting';
+          this.actionTimer = 1.8;
+          this.actionKey = 'extract_sheet';
+          this.actionLabel = 'EXTRAYENDO HOJA';
+          this.lineBreathTimer = 0;
         } else {
           this.lineBreathTimer = 0.85 * strainScale;
         }
@@ -16251,6 +16363,11 @@ body {
         lastCompletedLine: this.lastCompletedLine || '',
         lastCompletedRef: this.lastCompletedRef ? Object.assign({}, this.lastCompletedRef) : null,
         manuscriptEntries: Array.isArray(this.manuscriptEntries) ? this.manuscriptEntries.slice(-22) : [],
+        pendingNewPoemHeader: Boolean(this.pendingNewPoemHeader),
+        nextSleepClockHour: this.nextSleepClockHour != null ? this.nextSleepClockHour : 23.5,
+        autoSleepUnlockSimT: this.autoSleepUnlockSimT || 0,
+        sleepDurationGoalSec: this.sleepDurationGoalSec || 0,
+        bedRestTimer: this.bedRestTimer || 0,
         cat: Object.assign({}, this.cat, {
           path: [],
           jump: null,
@@ -16315,6 +16432,14 @@ body {
       this.linesWritten = typeof saved.linesWritten === 'number' ? saved.linesWritten : 0;
       this.lastCompletedLine = saved.lastCompletedLine || '';
       this.lastCompletedRef = saved.lastCompletedRef || null;
+      this.holdingSheet = false;
+      this.pendingNewPoemHeader = Boolean(saved.pendingNewPoemHeader);
+      this.nextSleepClockHour = typeof saved.nextSleepClockHour === 'number'
+        ? saved.nextSleepClockHour
+        : this._rollNextSleepHour();
+      this.autoSleepUnlockSimT = typeof saved.autoSleepUnlockSimT === 'number' ? saved.autoSleepUnlockSimT : 0;
+      this.sleepDurationGoalSec = typeof saved.sleepDurationGoalSec === 'number' ? saved.sleepDurationGoalSec : 0;
+      this.bedRestTimer = typeof saved.bedRestTimer === 'number' ? saved.bedRestTimer : 0;
       if (Array.isArray(saved.manuscriptEntries) && saved.manuscriptEntries.length > 0) {
         this.manuscriptEntries = saved.manuscriptEntries.slice(-22);
       }
@@ -18360,8 +18485,25 @@ body {
           c2d.lineWidth = Math.max(2.2, 3.8 * sx);
           c2d.beginPath();
           c2d.moveTo(base[0] + dir * 5 * sx, base[1] - 31 * sy);
-          c2d.lineTo(base[0] + dir * (10 + typeSway * 30 - walk * 4) * sx, base[1] - (22 + typeSway * 25) * sy);
+          const handX = base[0] + dir * (10 + typeSway * 30 - walk * 4) * sx;
+          const handY = base[1] - (22 + typeSway * 25) * sy;
+          c2d.lineTo(handX, handY);
           c2d.stroke();
+
+          // Folio recién escrito en la mano mientras camina a archivarlo en la biblioteca
+          if (this.game.holdingSheet) {
+            c2d.fillStyle = '#fffdf2';
+            c2d.strokeStyle = heroInk;
+            c2d.lineWidth = Math.max(0.7, 0.9 * sx);
+            const sxW = 6.2 * sx, sxH = 8.0 * sy;
+            const pxS = handX - (dir < 0 ? sxW * 0.75 : sxW * 0.25);
+            const pyS = handY - sxH * 0.65;
+            c2d.fillRect(pxS, pyS, sxW, sxH);
+            c2d.strokeRect(pxS, pyS, sxW, sxH);
+            c2d.fillStyle = '#5a6680';
+            c2d.fillRect(pxS + 1.2 * sx, pyS + 2.2 * sy, sxW - 2.4 * sx, Math.max(0.8, 1.0 * sy));
+            c2d.fillRect(pxS + 1.2 * sx, pyS + 4.4 * sy, sxW - 3.0 * sx, Math.max(0.8, 1.0 * sy));
+          }
 
           // Cabeza + pelo
           c2d.fillStyle = skin;
@@ -21394,7 +21536,8 @@ body {
       clockEl.textContent = `${glyph} ${t.dayWord} ${game.day} · ${String(hInt).padStart(2, '0')}:${String(mInt).padStart(2, '0')}`;
 
       for (const key in vitalEls) {
-        const val = Math.round(game.vitals[key]);
+        const rawV = game.vitals[key];
+        const val = rawV >= 99.92 ? 100 : Math.max(0, Math.floor(rawV));
         const el = vitalEls[key];
         el.querySelector('.vital-fill').style.width = `${val}%`;
         const pctEl = el.querySelector('.vital-pct');
