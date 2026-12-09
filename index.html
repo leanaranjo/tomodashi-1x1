@@ -20399,6 +20399,7 @@ body {
 
     const LANG_STORAGE_KEY = 'el_poeta_lang_1x1';
     const SAVE_STORAGE_KEY = 'el_poeta_save_1x1';
+    const INTRO_SEEN_KEY = 'el_poeta_intro_seen_1x1';
     const langs = window.SUPPORTED_LANGUAGES || [
       { code: 'es', label: 'ESPAÑOL' },
       { code: 'en', label: 'ENGLISH' },
@@ -20473,11 +20474,23 @@ body {
       const H = canvasEl.height;
       let finished = false;
       let rafId = 0;
+      let hasSeenIntro = false;
+      try {
+        hasSeenIntro = window.localStorage.getItem(INTRO_SEEN_KEY) === '1';
+      } catch (_err) {}
+      const requireClickToEnter = !hasSeenIntro;
+      let wordsReady = false;
+      let enterTriggered = false;
+      let currentTSec = 0;
+      let words = [];
+      let pointerActivated = false;
 
+      let onIntroKey = null;
       const closeSplash = () => {
         if (finished) return;
         finished = true;
         if (rafId) cancelAnimationFrame(rafId);
+        if (onIntroKey) window.removeEventListener('keydown', onIntroKey);
         splash.classList.add('fade-out');
         setTimeout(() => {
           if (splash.parentNode) splash.parentNode.removeChild(splash);
@@ -20485,19 +20498,36 @@ body {
       };
 
       const startedAt = performance.now();
-      const trySkip = () => {
-        if (performance.now() - startedAt > 420) closeSplash();
+      const handleIntroTrigger = () => {
+        if (finished) return;
+        if (!requireClickToEnter) {
+          if (performance.now() - startedAt > 420) closeSplash();
+          return;
+        }
+        // En el primer acceso, esperar a que TOMODASHI esté en pantalla antes de habilitar el clic
+        if (!wordsReady || enterTriggered || currentTSec < words[1].start) return;
+        enterTriggered = true;
+        try {
+          window.localStorage.setItem(INTRO_SEEN_KEY, '1');
+        } catch (_err) {}
+        if (audio && audio.ctx && audio.ctx.state === 'suspended') {
+          audio.ctx.resume().catch(() => {});
+        }
+        const disStart = Math.max(currentTSec, words[1].start + 0.12);
+        words[1].holdEnd = disStart;
+        words[1].end = disStart + 0.52;
       };
-      splash.addEventListener('click', trySkip);
-      window.addEventListener('keydown', function onIntroKey(e) {
+      splash.addEventListener('click', handleIntroTrigger);
+      onIntroKey = function (e) {
         if (finished) {
           window.removeEventListener('keydown', onIntroKey);
           return;
         }
-        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
-          trySkip();
+        if (e.key === 'Enter' || e.key === ' ' || (!requireClickToEnter && e.key === 'Escape')) {
+          handleIntroTrigger();
         }
-      });
+      };
+      window.addEventListener('keydown', onIntroKey);
 
       // Esperar breve carga de Silkscreen (máx 450ms) para muestrear píxeles nítidos reales
       if (document.fonts && document.fonts.ready) {
@@ -20550,15 +20580,27 @@ body {
         return pixels;
       };
 
-      const words = [
+      words = [
         { pixels: sampleWordPixels('Eklektikós', 16), start: 0.0, holdEnd: 1.85, end: 2.38 },
-        { pixels: sampleWordPixels('TOMODASHI', 16), start: 2.52, holdEnd: 4.35, end: 4.85 },
+        {
+          pixels: sampleWordPixels('TOMODASHI', 16),
+          start: 2.52,
+          holdEnd: requireClickToEnter ? 999999 : 4.35,
+          end: requireClickToEnter ? 999999 : 4.85,
+        },
       ];
+      wordsReady = true;
 
       const animStartMs = performance.now();
       const renderFrame = (nowMs) => {
         if (finished) return;
         const tSec = (nowMs - animStartMs) / 1000;
+        currentTSec = tSec;
+        if (requireClickToEnter && !pointerActivated && tSec >= words[1].start) {
+          pointerActivated = true;
+          splash.style.cursor = 'pointer';
+          canvasEl.style.cursor = 'pointer';
+        }
         ctx.clearRect(0, 0, W, H);
         ctx.imageSmoothingEnabled = false;
 
@@ -20612,7 +20654,12 @@ body {
               }
               const u = Math.min(1, raw);
               const curY = u >= 1 ? p.y : Math.round(p.y - p.dropDist * (1 - u) * (1 - u));
-              ctx.fillStyle = u < 0.4 ? '#00c896' : (u < 0.78 ? '#fc8612' : '#fffa7e');
+              let fillColor = u < 0.4 ? '#00c896' : (u < 0.78 ? '#fc8612' : '#fffa7e');
+              if (u >= 1 && requireClickToEnter && !enterTriggered && activeWord === words[1] && lt >= buildWindow) {
+                const twinkle = Math.sin(tSec * 4.5 + p.rng * 37.7);
+                if (twinkle > 0.985) fillColor = '#ffffff';
+              }
+              ctx.fillStyle = fillColor;
               ctx.fillRect(p.x, curY, 1, 1);
             } else {
               const dtNorm = (lt - disStart) / Math.max(0.01, disDur);
@@ -20630,7 +20677,9 @@ body {
           }
         }
 
-        if (tSec >= 4.9) {
+        const shouldAutoClose = !requireClickToEnter && tSec >= 4.9;
+        const shouldCloseAfterClick = requireClickToEnter && enterTriggered && tSec >= words[1].end + 0.04;
+        if (shouldAutoClose || shouldCloseAfterClick) {
           closeSplash();
           return;
         }
