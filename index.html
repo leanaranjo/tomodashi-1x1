@@ -15191,10 +15191,10 @@ body {
 
       if (this.state === 'sleeping') {
         this.bedRestTimer = (this.bedRestTimer || 0) + dt;
-        this.vitals.sueno = clamp(this.vitals.sueno + gameHoursDelta * 14.0, 0, 100);
-        this.vitals.lucidez = clamp(this.vitals.lucidez + gameHoursDelta * 12.0, 0, 100);
+        this.vitals.sueno = clamp(this.vitals.sueno + gameHoursDelta * 18.0, 0, 100);
+        this.vitals.lucidez = clamp(this.vitals.lucidez + gameHoursDelta * 14.0, 0, 100);
         if (this.vitals.hambre > 15 && this.vitals.sed > 15) {
-          this.vitals.salud = clamp(this.vitals.salud + gameHoursDelta * 3.5, 0, 100);
+          this.vitals.salud = clamp(this.vitals.salud + gameHoursDelta * 4.0, 0, 100);
         }
         // Permanecer descansando al menos ~9s en la cama aunque no tenga sueño
         if (this.vitals.sueno >= 99.5 && this.bedRestTimer >= 9.0) {
@@ -15206,8 +15206,8 @@ body {
       }
 
       if (this.state === 'sofa') {
-        this.vitals.lucidez = clamp(this.vitals.lucidez + gameHoursDelta * 12.0, 0, 100);
-        this.vitals.sueno = clamp(this.vitals.sueno + gameHoursDelta * 4.5, 0, 100);
+        this.vitals.lucidez = clamp(this.vitals.lucidez + gameHoursDelta * 16.0, 0, 100);
+        this.vitals.sueno = clamp(this.vitals.sueno + gameHoursDelta * 6.0, 0, 100);
       }
 
       // Retorno autónomo tras inactividad (incluye permanecer sentado en el sillón hasta regresar a escribir)
@@ -15250,48 +15250,48 @@ body {
         this.typingRate = 0;
       }
 
-      // Desgaste realista 1:1 (~3,5 a 4 días reales sin atención antes de morir por deshidratación)
+      // Desgaste realista diario 1:1 (actividad visible tras pocos minutos; ~1 a 1,5 días de abandono total antes de morir)
       const isWriting = this.state === 'writing';
       const isDarkForWriting = isDeskDark && isWriting;
-      const sleepFactor = this.state === 'sleeping' ? 0.35 : (isWriting ? 1.15 : 1.0);
-      const darkStrain = isDarkForWriting ? 1.28 : (isWriting ? 1.15 : 1.0);
+      const sleepFactor = this.state === 'sleeping' ? 0.32 : (isWriting ? 1.22 : 1.0);
+      const darkStrain = isDarkForWriting ? 1.32 : (isWriting ? 1.15 : 1.0);
 
-      this.vitals.hambre = clamp(this.vitals.hambre - gameHoursDelta * 0.95 * sleepFactor, 0, 100);
-      this.vitals.sed    = clamp(this.vitals.sed    - gameHoursDelta * 1.25 * sleepFactor, 0, 100);
+      this.vitals.hambre = clamp(this.vitals.hambre - gameHoursDelta * 6.4 * sleepFactor, 0, 100);
+      this.vitals.sed    = clamp(this.vitals.sed    - gameHoursDelta * 8.4 * sleepFactor, 0, 100);
       if (this.state !== 'sleeping') {
-        this.vitals.sueno = clamp(this.vitals.sueno - gameHoursDelta * 1.40 * darkStrain, 0, 100);
+        this.vitals.sueno = clamp(this.vitals.sueno - gameHoursDelta * 6.2 * darkStrain, 0, 100);
       }
-      this.vitals.bano   = clamp(this.vitals.bano   - gameHoursDelta * 1.00 * sleepFactor, 0, 100);
+      this.vitals.bano   = clamp(this.vitals.bano   - gameHoursDelta * 7.4 * sleepFactor, 0, 100);
 
       if (this.state !== 'sleeping') {
-        let lucidezDelta = isWriting ? -1.4 : -0.4;
-        if (this.vitals.sueno < 55)  lucidezDelta -= (55 - this.vitals.sueno) * 0.06;
-        if (this.vitals.sed < 55)    lucidezDelta -= (55 - this.vitals.sed) * 0.06;
-        if (this.vitals.hambre < 50) lucidezDelta -= (50 - this.vitals.hambre) * 0.05;
-        if (this.vitals.bano < 35)   lucidezDelta -= (35 - this.vitals.bano) * 0.04;
-        if (isDarkForWriting) lucidezDelta -= 3.0;
+        let lucidezDelta = isWriting ? -9.5 : -2.2;
+        if (this.vitals.sueno < 55)  lucidezDelta -= (55 - this.vitals.sueno) * 0.08;
+        if (this.vitals.sed < 55)    lucidezDelta -= (55 - this.vitals.sed) * 0.08;
+        if (this.vitals.hambre < 50) lucidezDelta -= (50 - this.vitals.hambre) * 0.07;
+        if (this.vitals.bano < 35)   lucidezDelta -= (35 - this.vitals.bano) * 0.06;
+        if (isDarkForWriting) lucidezDelta -= 5.5;
 
         if (
           this.vitals.hambre > 55 && this.vitals.sed > 55 &&
           this.vitals.sueno > 50 && this.vitals.bano > 40 &&
           !isWriting
         ) {
-          lucidezDelta += 3.2;
+          lucidezDelta += 10.0;
         }
         this.vitals.lucidez = clamp(this.vitals.lucidez + gameHoursDelta * lucidezDelta, 0, 100);
       }
 
       let healthDrain = 0;
       let primaryCauseKey = '';
-      if (this.vitals.sed <= 0.1)    { healthDrain += 2.8; primaryCauseKey = 'dehydration'; }
-      if (this.vitals.hambre <= 0.1) { healthDrain += 1.8; primaryCauseKey = primaryCauseKey || 'starvation'; }
-      if (this.vitals.sueno <= 0.1)  { healthDrain += 1.7; primaryCauseKey = primaryCauseKey || 'exhaustion'; }
-      if (this.vitals.bano <= 0.1)   { healthDrain += 1.2; primaryCauseKey = primaryCauseKey || 'collapse'; }
+      if (this.vitals.sed <= 0.1)    { healthDrain += 2.2; primaryCauseKey = 'dehydration'; }
+      if (this.vitals.hambre <= 0.1) { healthDrain += 1.5; primaryCauseKey = primaryCauseKey || 'starvation'; }
+      if (this.vitals.sueno <= 0.1)  { healthDrain += 1.4; primaryCauseKey = primaryCauseKey || 'exhaustion'; }
+      if (this.vitals.bano <= 0.1)   { healthDrain += 1.0; primaryCauseKey = primaryCauseKey || 'collapse'; }
 
       if (healthDrain > 0) {
         this.vitals.salud = clamp(this.vitals.salud - gameHoursDelta * healthDrain, 0, 100);
       } else if (this.vitals.hambre > 35 && this.vitals.sed > 35 && this.vitals.sueno > 30 && this.vitals.bano > 25) {
-        this.vitals.salud = clamp(this.vitals.salud + gameHoursDelta * 2.5, 0, 100);
+        this.vitals.salud = clamp(this.vitals.salud + gameHoursDelta * 4.0, 0, 100);
       }
 
       if (this.simTime - this._lastCritThoughtTs > 11.0 && !this.thought) {
