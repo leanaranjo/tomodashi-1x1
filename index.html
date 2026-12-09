@@ -56,7 +56,7 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Intro Splash: solo textos centrados exactamente en el mismo eje (EKLÉKTIKOS -> TOMODASHI) */
+/* Intro Splash: construcción por píxeles estilo pixel-art centrada (Eklektikós -> TOMODASHI) */
 .intro-splash {
   position: fixed;
   inset: 0;
@@ -66,7 +66,7 @@ html, body {
   justify-content: center;
   z-index: 9000;
   opacity: 1;
-  transition: opacity 0.55s ease;
+  transition: opacity 0.45s ease;
   cursor: pointer;
 }
 
@@ -76,84 +76,30 @@ html, body {
 }
 
 .intro-stage {
-  display: grid;
-  place-items: center;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  min-height: 120px;
-  padding: 20px;
+  padding: 16px;
 }
 
-.intro-card {
-  grid-area: 1 / 1;
-  font-family: var(--font-ui);
-  font-size: clamp(22px, 6.4vw, 38px);
-  font-weight: 700;
-  color: var(--lemon);
-  letter-spacing: 4px;
-  padding-left: 4px;
-  text-align: center;
+.intro-canvas {
+  display: block;
+  width: min(92vw, 520px);
+  height: auto;
+  aspect-ratio: 160 / 54;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.intro-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
-  opacity: 1;
-  transform: scale(1);
-  filter: blur(0);
-  transition:
-    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    letter-spacing 0.55s ease,
-    filter 0.42s ease;
-}
-
-.intro-card.hidden-card {
-  opacity: 0;
-  transform: scale(0.94);
-  letter-spacing: 8px;
-  filter: blur(1px);
-  pointer-events: none;
-}
-
-.intro-card.leaving-card {
-  opacity: 0;
-  transform: scale(1.04);
-  letter-spacing: 6px;
-  filter: blur(1px);
-  pointer-events: none;
-}
-
-.intro-producer {
-  text-shadow: 0 2px 0 rgba(252, 134, 18, 0.48);
-  animation: intro-word-in 0.72s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.intro-title {
-  text-shadow: 0 3px 0 var(--orange);
-}
-
-.intro-title:not(.hidden-card):not(.leaving-card) {
-  animation: intro-title-glow 1.3s ease-in-out infinite alternate;
-}
-
-@keyframes intro-word-in {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-    letter-spacing: 9px;
-    filter: blur(1px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-    letter-spacing: 4px;
-    filter: blur(0);
-  }
-}
-
-@keyframes intro-title-glow {
-  from {
-    text-shadow: 0 3px 0 var(--orange), 0 0 8px rgba(255, 250, 126, 0.12);
-  }
-  to {
-    text-shadow: 0 3px 0 var(--orange), 0 0 20px rgba(255, 250, 126, 0.38);
-  }
 }
 
 /* Sutil textura CRT retro (scanlines + viñeta óptica) */
@@ -814,8 +760,9 @@ body {
 <body>
   <div id="intro-splash" class="intro-splash" role="presentation" aria-live="polite">
     <div class="intro-stage">
-      <div id="intro-producer" class="intro-card intro-producer">Eklektikós</div>
-      <div id="intro-title" class="intro-card intro-title hidden-card">TOMODASHI</div>
+      <canvas id="intro-canvas" class="intro-canvas" width="160" height="54" aria-hidden="true"></canvas>
+      <div id="intro-producer" class="intro-sr">Eklektikós</div>
+      <div id="intro-title" class="intro-sr">TOMODASHI</div>
     </div>
   </div>
   <div class="crt-overlay" aria-hidden="true"></div>
@@ -20511,22 +20458,30 @@ body {
       if (btnConfirmReset && rm.btnConfirm) btnConfirmReset.textContent = rm.btnConfirm;
     }
 
-    function runIntroSplash() {
+    async function runIntroSplash() {
       const splash = document.getElementById('intro-splash');
-      const prod = document.getElementById('intro-producer');
-      const title = document.getElementById('intro-title');
-      if (!splash || !prod || !title) return;
+      const canvasEl = document.getElementById('intro-canvas');
+      if (!splash || !canvasEl) return;
 
+      const ctx = canvasEl.getContext('2d');
+      if (!ctx) {
+        if (splash.parentNode) splash.parentNode.removeChild(splash);
+        return;
+      }
+
+      const W = canvasEl.width;
+      const H = canvasEl.height;
       let finished = false;
-      const timers = [];
+      let rafId = 0;
+
       const closeSplash = () => {
         if (finished) return;
         finished = true;
-        timers.forEach((id) => clearTimeout(id));
+        if (rafId) cancelAnimationFrame(rafId);
         splash.classList.add('fade-out');
         setTimeout(() => {
           if (splash.parentNode) splash.parentNode.removeChild(splash);
-        }, 520);
+        }, 460);
       };
 
       const startedAt = performance.now();
@@ -20544,19 +20499,145 @@ body {
         }
       });
 
-      timers.push(setTimeout(() => {
+      // Esperar breve carga de Silkscreen (máx 450ms) para muestrear píxeles nítidos reales
+      if (document.fonts && document.fonts.ready) {
+        await Promise.race([
+          Promise.all([
+            document.fonts.load("700 16px 'Silkscreen'").catch(() => {}),
+            document.fonts.ready,
+          ]),
+          new Promise((res) => setTimeout(res, 450)),
+        ]);
+      }
+      if (finished) return;
+
+      const sampleWordPixels = (text, fontSize) => {
+        const off = document.createElement('canvas');
+        off.width = W;
+        off.height = H;
+        const octx = off.getContext('2d');
+        octx.clearRect(0, 0, W, H);
+        octx.font = `700 ${fontSize}px 'Silkscreen', monospace`;
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.fillStyle = '#ffffff';
+        octx.fillText(text, Math.round(W / 2), Math.round(H / 2));
+
+        const img = octx.getImageData(0, 0, W, H).data;
+        const pixels = [];
+        let minX = W, maxX = 0;
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const a = img[(y * W + x) * 4 + 3];
+            if (a > 105) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              const rng = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+              const rng2 = Math.abs(Math.sin((x + 7) * 39.346 + (y + 3) * 11.135) * 24634.6345) % 1;
+              pixels.push({ x, y, rng, rng2 });
+            }
+          }
+        }
+        const spanX = Math.max(1, maxX - minX);
+        pixels.forEach((p) => {
+          const normX = (p.x - minX) / spanX;
+          p.buildDelay = normX * 0.45 + p.rng * 0.42;
+          p.dissolveDelay = (1 - normX) * 0.35 + p.rng2 * 0.45;
+          p.dropDist = 5 + Math.floor(p.rng2 * 11);
+          p.scatterDx = Math.round((p.rng - 0.5) * 14);
+          p.scatterDy = Math.round((p.rng2 - 0.65) * 12);
+        });
+        return pixels;
+      };
+
+      const words = [
+        { pixels: sampleWordPixels('Eklektikós', 16), start: 0.0, holdEnd: 1.85, end: 2.38 },
+        { pixels: sampleWordPixels('TOMODASHI', 16), start: 2.52, holdEnd: 4.35, end: 4.85 },
+      ];
+
+      const animStartMs = performance.now();
+      const renderFrame = (nowMs) => {
         if (finished) return;
-        prod.classList.add('leaving-card');
-      }, 1600));
-      timers.push(setTimeout(() => {
-        if (finished) return;
-        title.classList.remove('hidden-card');
-      }, 2100));
-      timers.push(setTimeout(() => {
-        if (finished) return;
-        title.classList.add('leaving-card');
-      }, 3650));
-      timers.push(setTimeout(closeSplash, 4100));
+        const tSec = (nowMs - animStartMs) / 1000;
+        ctx.clearRect(0, 0, W, H);
+        ctx.imageSmoothingEnabled = false;
+
+        let activeWord = null;
+        for (let i = 0; i < words.length; i++) {
+          if (tSec >= words[i].start && tSec <= words[i].end) {
+            activeWord = words[i];
+            break;
+          }
+        }
+
+        if (activeWord) {
+          const lt = tSec - activeWord.start;
+          const buildWindow = 0.85;
+          const disStart = activeWord.holdEnd - activeWord.start;
+          const disDur = activeWord.end - activeWord.holdEnd;
+          const isDissolving = lt >= disStart;
+
+          // Primero dibujar micro-sombra naranja pixel-art para volumen retro cuando está asentado
+          for (let i = 0; i < activeWord.pixels.length; i++) {
+            const p = activeWord.pixels[i];
+            if (!isDissolving) {
+              const pDur = 0.24;
+              const u = Math.max(0, Math.min(1, (lt - p.buildDelay) / pDur));
+              if (u >= 0.85) {
+                ctx.fillStyle = '#fc8612';
+                ctx.fillRect(p.x + 1, p.y + 1, 1, 1);
+              }
+            } else {
+              const disU = Math.max(0, Math.min(1, ((lt - disStart) / Math.max(0.01, disDur) - p.dissolveDelay * 0.55) / 0.45));
+              if (disU < 0.25) {
+                ctx.fillStyle = '#fc8612';
+                ctx.fillRect(p.x + 1, p.y + 1, 1, 1);
+              }
+            }
+          }
+
+          // Luego cada píxel materializándose bloque a bloque (petróleo -> naranja -> limón)
+          for (let i = 0; i < activeWord.pixels.length; i++) {
+            const p = activeWord.pixels[i];
+            if (!isDissolving) {
+              const pDur = 0.24;
+              const raw = (lt - p.buildDelay) / pDur;
+              if (raw <= 0) {
+                // Destello guía sutil antes de caer
+                if (raw > -0.18 && p.rng > 0.72 && lt < buildWindow) {
+                  ctx.fillStyle = '#00c896';
+                  ctx.fillRect(p.x, p.y - p.dropDist, 1, 1);
+                }
+                continue;
+              }
+              const u = Math.min(1, raw);
+              const curY = u >= 1 ? p.y : Math.round(p.y - p.dropDist * (1 - u) * (1 - u));
+              ctx.fillStyle = u < 0.4 ? '#00c896' : (u < 0.78 ? '#fc8612' : '#fffa7e');
+              ctx.fillRect(p.x, curY, 1, 1);
+            } else {
+              const dtNorm = (lt - disStart) / Math.max(0.01, disDur);
+              const u = (dtNorm - p.dissolveDelay * 0.55) / 0.45;
+              if (u <= 0) {
+                ctx.fillStyle = '#fffa7e';
+                ctx.fillRect(p.x, p.y, 1, 1);
+              } else if (u < 1) {
+                const dx = Math.round(p.x + p.scatterDx * u);
+                const dy = Math.round(p.y + p.scatterDy * u);
+                ctx.fillStyle = u < 0.45 ? '#fc8612' : '#00c896';
+                ctx.fillRect(dx, dy, 1, 1);
+              }
+            }
+          }
+        }
+
+        if (tSec >= 4.9) {
+          closeSplash();
+          return;
+        }
+        rafId = requestAnimationFrame(renderFrame);
+      };
+
+      rafId = requestAnimationFrame(renderFrame);
     }
 
     runIntroSplash();
