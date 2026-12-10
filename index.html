@@ -31692,7 +31692,106 @@ body {
     }
   }
 
-  function triggerDownload(filename, content, mimeType) {
+  function showDownloadNotice(message, isError) {
+    try {
+      let toast = document.getElementById('dl-toast-notice');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'dl-toast-notice';
+        toast.style.cssText =
+          'position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:200;' +
+          'max-width:90%;padding:7px 12px;font-family:var(--font-ui,monospace);font-size:10px;' +
+          'letter-spacing:0.3px;border:1px solid;box-shadow:0 4px 16px rgba(0,0,0,0.7);' +
+          'pointer-events:none;text-align:center;transition:opacity 0.25s;';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = message;
+      toast.style.background = isError ? '#260b14' : '#091f1a';
+      toast.style.borderColor = isError ? '#ff4f6d' : '#3ee09c';
+      toast.style.color = isError ? '#ff9db0' : '#d8fff0';
+      toast.style.opacity = '1';
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = setTimeout(function () {
+        toast.style.opacity = '0';
+      }, 3600);
+    } catch (_) {}
+  }
+
+  async function triggerDownload(filename, content, mimeType) {
+    const cap = global.Capacitor;
+    const isNative = !!(
+      cap &&
+      typeof cap.isNativePlatform === 'function' &&
+      cap.isNativePlatform()
+    );
+
+    if (isNative) {
+      const plugins = cap.Plugins || {};
+      let savedToDownloads = false;
+
+      if (
+        plugins.TomodashiDownload &&
+        typeof plugins.TomodashiDownload.saveToDownloads === 'function'
+      ) {
+        try {
+          const dlRes = await plugins.TomodashiDownload.saveToDownloads({
+            filename: filename,
+            content: content,
+            mimeType: mimeType,
+          });
+          if (dlRes && dlRes.saved) {
+            savedToDownloads = true;
+            showDownloadNotice('✓ Descargas/' + (dlRes.filename || filename), false);
+          }
+        } catch (err) {
+          console.warn('[TOMODASHI] saveToDownloads error:', err);
+        }
+      }
+
+      if (plugins.Filesystem && plugins.Share) {
+        try {
+          await plugins.Filesystem.writeFile({
+            path: filename,
+            data: content,
+            directory: 'CACHE',
+            encoding: 'utf8',
+          });
+          const uriRes = await plugins.Filesystem.getUri({
+            directory: 'CACHE',
+            path: filename,
+          });
+          if (!savedToDownloads) {
+            showDownloadNotice('✓ ' + filename, false);
+          }
+          await plugins.Share.share({
+            title: filename,
+            url: uriRes.uri,
+            dialogTitle: filename,
+          });
+          return;
+        } catch (shareErr) {
+          if (savedToDownloads) return;
+          console.warn('[TOMODASHI] Share fallback failed:', shareErr);
+        }
+      }
+
+      if (savedToDownloads) return;
+
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        try {
+          const cleanMime = String(mimeType || 'text/plain').split(';')[0];
+          const file = new File([content], filename, { type: cleanMime });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: filename });
+            return;
+          }
+        } catch (_) {}
+      }
+
+      showDownloadNotice('No se pudo guardar el archivo en este dispositivo.', true);
+      return;
+    }
+
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
