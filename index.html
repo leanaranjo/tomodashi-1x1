@@ -130,10 +130,10 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-  width: min(calc(100vw - 24px), 440px);
-  max-width: 440px;
-  height: min(calc(100dvh - 20px), 840px);
-  max-height: 840px;
+  width: min(calc(100vw - 24px), 520px);
+  max-width: 520px;
+  height: min(calc(100dvh - 16px), 920px);
+  max-height: 920px;
   margin: auto;
   background: var(--bg-panel);
   border: 2px solid var(--orange);
@@ -693,6 +693,34 @@ body {
   }
 }
 
+/* Escritorio web (>= 601px): escala equivalente a ~120% de zoom manteniendo el marco portátil */
+@media (min-width: 601px) and (min-height: 521px) {
+  .gb-vitals {
+    gap: 8px 12px;
+    padding: 9px 12px;
+  }
+  .vital-lbl { font-size: 10px; }
+  .vital-track { height: 17px; }
+  .vital-pct { font-size: 10.5px; min-width: 31px; }
+  .gb-status-bar { padding: 6px 12px; gap: 8px; height: 32px; }
+  .gb-inspector-text { font-size: 11.5px; }
+  .gb-clock { font-size: 12px; }
+  .gb-poetry { padding: 8px 12px 9px; gap: 6px; }
+  .poetry-head { padding-bottom: 5px; height: 26px; }
+  .poem-title { font-size: 11.5px; }
+  .poem-author { font-size: 14px; }
+  .poem-body { font-size: 17px; line-height: 1.38; height: 146px; }
+  .ms-header { font-size: 11.5px; }
+  .ms-orig { font-size: 14.5px; }
+  .gb-footerbar { padding: 7px 10px; gap: 6px; }
+  .gb-controls { gap: 4px; }
+  .gb-brand { gap: 4px; }
+  .gb-tag { font-size: 8.5px; padding: 1.5px 4px; }
+  .gb-title { font-size: 12.5px; letter-spacing: 0.6px; }
+  .gb-btn { font-size: 9.5px; padding: 4.5px 7px; }
+  .gb-dialog { max-width: 492px; }
+}
+
 /* Ventanas web muy bajas (~500px alto): conserva proporción vertical compacta */
 @media (max-height: 520px) {
   .gb-shell {
@@ -771,10 +799,10 @@ body {
 }
 @media (min-width: 601px) {
   .gb-shell {
-    width: min(calc(100vw - 24px), 440px) !important;
-    max-width: 440px !important;
-    height: min(calc(100dvh - 20px), 840px) !important;
-    max-height: 840px !important;
+    width: min(calc(100vw - 24px), 520px) !important;
+    max-width: 520px !important;
+    height: min(calc(100dvh - 16px), 920px) !important;
+    max-height: 920px !important;
     flex: 0 1 auto !important;
     margin: auto !important;
   }
@@ -35623,8 +35651,8 @@ body {
         this.lightCanvas.width = Math.max(240, Math.floor(this.cssW * 0.5));
         this.lightCanvas.height = Math.max(140, Math.floor(this.cssH * 0.5));
 
-        // Resolución retro 8-bit nítida con píxeles 100% cuadrados en escritorio y celular
-        const retroScale = clamp(Math.max(0.38, 175 / Math.min(this.cssW, this.cssH)), 0.38, 0.56);
+        // Resolución retro 8-bit nítida (+definición manteniendo píxeles 100% cuadrados en escritorio y celular)
+        const retroScale = clamp(Math.max(0.50, 240 / Math.min(this.cssW, this.cssH)), 0.50, 0.66);
         const rw = Math.max(160, Math.floor(this.cssW * retroScale));
         const rh = Math.max(130, Math.floor(this.cssH * retroScale));
         this.retroCanvas.width = rw;
