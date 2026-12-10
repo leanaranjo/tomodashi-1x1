@@ -441,14 +441,29 @@ body {
 }
 
 .poetry-head {
+  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: flex-start;
   flex-wrap: nowrap;
-  gap: 6px 8px;
   border-bottom: 1px solid #1c274d;
   padding-bottom: 5px;
   overflow: hidden;
+  min-width: 0;
+}
+
+.poetry-head.is-overflow {
+  cursor: pointer;
+}
+
+.poetry-head-track {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 6px 8px;
+  width: 100%;
+  min-width: 0;
+  will-change: transform;
 }
 
 .poem-title {
@@ -478,6 +493,26 @@ body {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.poetry-head.is-scrolling .poetry-head-track {
+  width: max-content;
+  min-width: max-content;
+  animation: poetry-marquee-peek var(--marquee-dur, 5s) linear var(--marquee-iter, 1) forwards;
+}
+
+.poetry-head.is-scrolling .poem-title,
+.poetry-head.is-scrolling .poem-author {
+  max-width: none;
+  flex: 0 0 auto;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+@keyframes poetry-marquee-peek {
+  0%, 10%   { transform: translateX(0); }
+  66%, 82%  { transform: translateX(var(--marquee-dist, -120px)); }
+  100%      { transform: translateX(0); }
 }
 
 .poem-body {
@@ -877,10 +912,12 @@ body {
 
     <!-- 4. POEMA EN VIVO (Más espacio vertical + autor a continuación del título) -->
     <section class="gb-poetry" aria-label="Manuscrito en vivo">
-      <div class="poetry-head">
-        <span id="poem-title" class="poem-title">CARGANDO...</span>
-        <span class="poem-dot" aria-hidden="true">·</span>
-        <span id="poem-author" class="poem-author"></span>
+      <div id="poetry-head" class="poetry-head">
+        <div id="poetry-head-track" class="poetry-head-track">
+          <span id="poem-title" class="poem-title">CARGANDO...</span>
+          <span class="poem-dot" aria-hidden="true">·</span>
+          <span id="poem-author" class="poem-author"></span>
+        </div>
       </div>
       <div id="manuscript-view" class="poem-body"></div>
     </section>
@@ -39519,6 +39556,8 @@ body {
     const btnEdDone = document.getElementById('btn-ed-done');
 
     const actionPromptEl = document.getElementById('action-prompt');
+    const poetryHeadEl = document.getElementById('poetry-head');
+    const poetryHeadTrackEl = document.getElementById('poetry-head-track');
     const poemTitleEl = document.getElementById('poem-title');
     const poemAuthorEl = document.getElementById('poem-author');
     const manuscriptEl = document.getElementById('manuscript-view');
@@ -39941,22 +39980,109 @@ body {
       btnHeritage.textContent = t.libraryBtn(count);
     }
 
+    let headerHoverActive = false;
+    let headerTapActive = false;
+    let lastHeaderTouchMs = 0;
+
+    function stopHeaderScroll() {
+      headerHoverActive = false;
+      headerTapActive = false;
+      if (poetryHeadEl) poetryHeadEl.classList.remove('is-scrolling');
+      if (poetryHeadTrackEl) poetryHeadTrackEl.style.animation = '';
+    }
+
+    function refreshHeaderOverflow() {
+      if (!poetryHeadEl || !poetryHeadTrackEl || !poemTitleEl || !poemAuthorEl) return false;
+      const wasScrolling = poetryHeadEl.classList.contains('is-scrolling');
+      if (wasScrolling) poetryHeadEl.classList.remove('is-scrolling');
+      const hasOverflow =
+        poemTitleEl.scrollWidth > poemTitleEl.clientWidth + 1 ||
+        poemAuthorEl.scrollWidth > poemAuthorEl.clientWidth + 1 ||
+        poetryHeadTrackEl.scrollWidth > poetryHeadEl.clientWidth + 1;
+      poetryHeadEl.classList.toggle('is-overflow', hasOverflow);
+      poetryHeadEl.title = hasOverflow
+        ? `${poemTitleEl.textContent} · ${poemAuthorEl.textContent}`
+        : '';
+      return hasOverflow;
+    }
+
+    function startHeaderScroll(isLoop) {
+      if (!poetryHeadEl || !poetryHeadTrackEl) return;
+      if (!refreshHeaderOverflow()) {
+        stopHeaderScroll();
+        return;
+      }
+      poetryHeadEl.classList.add('is-scrolling');
+      poetryHeadTrackEl.style.animation = 'none';
+      const overflowPx = Math.max(0, Math.ceil(poetryHeadTrackEl.scrollWidth - poetryHeadEl.clientWidth) + 12);
+      if (overflowPx <= 6) {
+        stopHeaderScroll();
+        return;
+      }
+      const durSec = Math.max(2.8, Math.min(14, overflowPx / 34));
+      poetryHeadTrackEl.style.setProperty('--marquee-dist', `-${overflowPx}px`);
+      poetryHeadTrackEl.style.setProperty('--marquee-dur', `${durSec.toFixed(2)}s`);
+      poetryHeadTrackEl.style.setProperty('--marquee-iter', isLoop ? 'infinite' : '1');
+      void poetryHeadTrackEl.offsetWidth;
+      poetryHeadTrackEl.style.animation = '';
+    }
+
+    if (poetryHeadEl && poetryHeadTrackEl) {
+      poetryHeadEl.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') lastHeaderTouchMs = Date.now();
+      });
+      poetryHeadEl.addEventListener('mouseenter', () => {
+        if (Date.now() - lastHeaderTouchMs < 700) return;
+        headerHoverActive = true;
+        headerTapActive = false;
+        startHeaderScroll(true);
+      });
+      poetryHeadEl.addEventListener('mouseleave', () => {
+        if (Date.now() - lastHeaderTouchMs < 700) return;
+        if (headerHoverActive) stopHeaderScroll();
+      });
+      poetryHeadEl.addEventListener('click', () => {
+        // En pantallas táctiles / APK alterna una pasada lenta completa al tocar;
+        // con mouse ya se reproduce en bucle mientras dura el hover.
+        if (headerHoverActive && Date.now() - lastHeaderTouchMs >= 700) return;
+        if (headerTapActive) {
+          stopHeaderScroll();
+        } else {
+          headerHoverActive = false;
+          headerTapActive = true;
+          startHeaderScroll(false);
+        }
+      });
+      poetryHeadTrackEl.addEventListener('animationend', () => {
+        if (headerTapActive && !headerHoverActive) {
+          stopHeaderScroll();
+        }
+      });
+    }
+
+    let lastBannerKey = '';
     function updatePoemBanner(poem, targetLang) {
       if (!poem) return;
       const tTrans = poem.title[targetLang] || poem.title.orig;
-      poemTitleEl.textContent = tTrans.toUpperCase();
+      const nextTitle = tTrans.toUpperCase();
       const country = window.POET_I18N && window.POET_I18N.country
         ? window.POET_I18N.country(poem.originCountry, targetLang)
         : poem.originCountry;
       // Formato editorial limpio sin doble paréntesis: "Autor (País, 1875–1926)"
       const m = String(poem.author || '').match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+      let nextAuthor = poem.author || '';
       if (m && country) {
-        poemAuthorEl.textContent = `${m[1]} (${country}, ${m[2]})`;
+        nextAuthor = `${m[1]} (${country}, ${m[2]})`;
       } else if (country) {
-        poemAuthorEl.textContent = `${poem.author} (${country})`;
-      } else {
-        poemAuthorEl.textContent = poem.author || '';
+        nextAuthor = `${poem.author} (${country})`;
       }
+      const nextKey = `${nextTitle}||${nextAuthor}`;
+      if (nextKey === lastBannerKey) return;
+      lastBannerKey = nextKey;
+      stopHeaderScroll();
+      poemTitleEl.textContent = nextTitle;
+      poemAuthorEl.textContent = nextAuthor;
+      refreshHeaderOverflow();
     }
 
     function renderDeathModal(g) {
@@ -40406,9 +40532,15 @@ body {
     });
 
     if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(() => renderer.resize()).observe(stagePanel);
+      new ResizeObserver(() => {
+        renderer.resize();
+        refreshHeaderOverflow();
+      }).observe(stagePanel);
     } else {
-      window.addEventListener('resize', () => renderer.resize());
+      window.addEventListener('resize', () => {
+        renderer.resize();
+        refreshHeaderOverflow();
+      });
     }
 
     // Live Manuscript
