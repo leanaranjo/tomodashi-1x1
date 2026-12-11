@@ -275,25 +275,34 @@ body {
 }
 
 .vital-cell {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 7px;
+  gap: 3px 4px;
   min-width: 0;
 }
 
 .vital-lbl {
-  font-size: 9.5px;
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  font-size: 9px;
   color: var(--ink);
-  letter-spacing: 0.5px;
-  flex-shrink: 0;
+  letter-spacing: 0.4px;
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .vital-track {
+  grid-column: 1 / -1;
+  grid-row: 2;
   position: relative;
-  flex: 1 1 auto;
-  min-width: 42px;
-  height: 14px;
+  width: 100%;
+  min-width: 0;
+  height: 10px;
   background: #090d1c;
   border: 1px solid #3d528a;
   overflow: hidden;
@@ -326,11 +335,15 @@ body {
 .fill-lucidez { background: #fffa7e; }
 
 .vital-pct {
-  font-size: 10px;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font-size: 9.5px;
   color: var(--ink);
-  min-width: 31px;
+  min-width: 0;
   text-align: right;
-  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .vital-cell.critical .vital-lbl,
@@ -673,13 +686,13 @@ body {
 /* Formato portátil unificado (móvil nativo + escritorio limitado estilo consola de bolsillo) */
 .gb-vitals {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px 10px;
-  padding: 8px 10px;
+  gap: 6px 12px;
+  padding: 7px 10px;
 }
-.vital-cell { gap: 5px; }
-.vital-lbl { font-size: 9px; }
-.vital-track { height: 15px; min-width: 26px; }
-.vital-pct { font-size: 9.5px; min-width: 28px; }
+.vital-cell { gap: 3px 4px; }
+.vital-lbl { font-size: 8.5px; }
+.vital-track { height: 10px; min-width: 0; }
+.vital-pct { font-size: 9px; min-width: 0; }
 .gb-status-bar { padding: 5px 10px; gap: 8px; height: 30px; }
 .gb-inspector-text { font-size: 10.5px; }
 .gb-clock { font-size: 11px; }
@@ -731,12 +744,13 @@ body {
 /* Escritorio web (>= 601px): escala equivalente a ~120% de zoom manteniendo el marco portátil */
 @media (min-width: 601px) and (min-height: 521px) {
   .gb-vitals {
-    gap: 8px 12px;
-    padding: 9px 12px;
+    gap: 7px 14px;
+    padding: 8px 12px;
   }
-  .vital-lbl { font-size: 10px; }
-  .vital-track { height: 17px; }
-  .vital-pct { font-size: 10.5px; min-width: 31px; }
+  .vital-cell { gap: 3px 5px; }
+  .vital-lbl { font-size: 9.5px; }
+  .vital-track { height: 11px; }
+  .vital-pct { font-size: 10px; min-width: 0; }
   .gb-status-bar { padding: 6px 12px; gap: 8px; height: 32px; }
   .gb-inspector-text { font-size: 11.5px; }
   .gb-clock { font-size: 12px; }
@@ -766,13 +780,13 @@ body {
   }
   .gb-vitals {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px 8px;
+    gap: 4px 10px;
     padding: 4px 8px;
   }
-  .vital-cell { gap: 4px; }
+  .vital-cell { gap: 2px 4px; }
   .vital-lbl { font-size: 7.5px; }
-  .vital-track { height: 10px; min-width: 24px; }
-  .vital-pct { font-size: 8px; min-width: 24px; }
+  .vital-track { height: 8px; min-width: 0; }
+  .vital-pct { font-size: 8px; min-width: 0; }
   .gb-status-bar { padding: 3px 8px; gap: 6px; height: auto; }
   .gb-inspector-text { font-size: 9px; }
   .gb-clock { font-size: 9.5px; }
